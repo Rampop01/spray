@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import confetti from "canvas-confetti";
 import { Note } from "@/components/Note";
+import { Ankara } from "@/components/Vibe";
 import { Onboard, friendly } from "@/components/Onboard";
 import { useCelebration } from "@/hooks/useCelebration";
 import { useWallet } from "@/hooks/useWallet";
 import { CONFIG, NOTES, UNIT, explorerTx, flag, usd } from "@/lib/config";
 import { embedUrl, swish } from "@/lib/media";
 import { getBudgetLeft } from "@/lib/chain";
-import { SESSION_HOURS, faucet, sessionFor, spray, startSession } from "@/lib/wallet";
+import {
+  SESSION_HOURS,
+  faucet,
+  sessionFor,
+  spray,
+  startSession,
+} from "@/lib/wallet";
 
 type Flying = { key: number; value: number; dx: number; rot: number };
 
@@ -38,6 +46,8 @@ export default function GuestPage() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reserved = useRef(0); // dollars tapped but not yet confirmed
   const nextKey = useRef(0);
+  const [combo, setCombo] = useState(0);
+  const comboTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const session = sessionFor(saved, id);
   const live = !!session && !picking;
@@ -86,17 +96,33 @@ export default function GuestPage() {
     setErr("");
     if (!saved || !live) return;
     if (leftUsd !== null && leftUsd - reserved.current < note) {
-      setErr(leftUsd - reserved.current < 1 ? "Your bundle is finished. Add more to keep spraying." : "Not enough left in your bundle for that note.");
+      setErr(
+        leftUsd - reserved.current < 1
+          ? "Your bundle is finished. Add more to keep spraying."
+          : "Not enough left in your bundle for that note.",
+      );
       return;
     }
     if (balUsd !== null && balUsd - reserved.current < note) {
-      setErr(balUsd < 1 ? "Your wallet is empty. Top up to keep spraying." : "Not enough in your wallet for that note.");
+      setErr(
+        balUsd < 1
+          ? "Your wallet is empty. Top up to keep spraying."
+          : "Not enough in your wallet for that note.",
+      );
       return;
     }
     swish();
+    setCombo((c) => c + 1);
+    if (comboTimer.current) clearTimeout(comboTimer.current);
+    comboTimer.current = setTimeout(() => setCombo(0), 1400);
     reserved.current += note;
     setPendingUsd(reserved.current);
-    const f = { key: nextKey.current++, value: note, dx: (Math.random() - 0.5) * 160, rot: (Math.random() - 0.5) * 70 };
+    const f = {
+      key: nextKey.current++,
+      value: note,
+      dx: (Math.random() - 0.5) * 160,
+      rot: (Math.random() - 0.5) * 70,
+    };
     setFlying((xs) => [...xs.slice(-14), f]);
     setTimeout(() => setFlying((xs) => xs.filter((x) => x.key !== f.key)), 950);
     queue.current.set(note, (queue.current.get(note) ?? 0) + 1);
@@ -116,7 +142,8 @@ export default function GuestPage() {
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.code === "Space" && (e.preventDefault(), tap());
+    const onKey = (e: KeyboardEvent) =>
+      e.code === "Space" && (e.preventDefault(), tap());
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [tap]);
@@ -131,6 +158,12 @@ export default function GuestPage() {
       await startSession(saved, id, total);
       setPicking(false);
       setLeft(BigInt(Math.round(total * 1e7)));
+      confetti({
+        particleCount: 120,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ["#f5c542", "#ff6b5b", "#3ddc97", "#b88cff"],
+      });
     } catch (e) {
       setErr(friendly(e));
     } finally {
@@ -157,179 +190,280 @@ export default function GuestPage() {
   if (event === null) return <Missing />;
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-10 pt-4 select-none">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="font-display text-xl font-extrabold tracking-tight">
-          spray<span className="text-gold">.</span>
-        </Link>
-        <span className="rounded-full bg-leaf/15 px-3 py-1 text-xs font-semibold text-leaf">● LIVE</span>
-      </header>
-
-      <section className="mt-4">
-        <p className="text-sm uppercase tracking-[0.2em] text-gold/80">{event?.kind ?? "…"}</p>
-        <h1 className="font-display text-3xl font-extrabold leading-tight">{event?.title ?? "Loading…"}</h1>
-        <p className="mt-1 text-sm opacity-70">
-          <b className="text-cream">{usd(total)}</b> sprayed by {sprayers} {sprayers === 1 ? "guest" : "guests"}
-          {countries.length > 1 && <> from {countries.map(flag).join(" ")}</>}
-        </p>
-      </section>
-
-      {stream && !atVenue && (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-cream/10 bg-black aspect-video">
-          <iframe
-            src={stream}
-            className="h-full w-full"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            title="Livestream"
-          />
-        </div>
-      )}
-      {stream && (
-        <button className="mt-2 text-xs opacity-60 underline" onClick={() => setAtVenue((v) => !v)}>
-          {atVenue ? "Show the livestream" : "I'm at the venue, hide the livestream"}
-        </button>
-      )}
-
-      {ready && !saved && (
-        <div className="mt-6">
-          <Onboard cta="Join and spray with Face ID" />
-        </div>
-      )}
-
-      {saved && !live && (
-        <div className="card mt-6 p-5 pop">
-          <p className="font-display text-2xl font-bold">How much are you bringing tonight, {saved.name || "friend"}?</p>
-          <p className="mt-1 text-sm opacity-70">
-            Like a bundle of notes in your pocket. One Face ID sets it, then every tap sprays with no prompts for{" "}
-            {SESSION_HOURS} hours. Spray can never take more than this, and only for this celebration.
-          </p>
-          <div className="mt-4 grid grid-cols-4 gap-2">
-            {BUNDLES.map((b) => (
-              <button
-                key={b}
-                onClick={() => setBundle(b)}
-                className={`rounded-2xl py-3 font-display text-lg font-bold transition ${
-                  bundle === b ? "bg-gold text-ink" : "bg-cream/10"
-                }`}
-              >
-                ${b}
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-xs opacity-60">
-            In your wallet: {balUsd === null ? "…" : usd(balance!, 2)}
-            {balUsd !== null && balUsd < bundle && CONFIG.network === "testnet" && (
-              <>
-                {" · "}
-                <button className="underline" onClick={topUp} disabled={!!busy}>
-                  {busy === "faucet" ? "adding…" : "get $50 test dollars"}
-                </button>
-              </>
-            )}
-          </p>
-          <button className="btn btn-gold mt-4 w-full" onClick={unlock} disabled={!!busy}>
-            {busy === "unlock"
-              ? "Confirm with Face ID…"
-              : picking
-                ? `Add $${bundle} to my bundle`
-                : `Bring $${bundle} and start spraying`}
-          </button>
-          {picking && (
-            <button className="mt-2 w-full text-sm opacity-60 underline" onClick={() => setPicking(false)}>
-              Keep my current bundle
-            </button>
-          )}
-        </div>
-      )}
-
-      {saved && live && (
-        <>
-          <div className="mt-5 flex items-center justify-between text-sm">
-            <span className="opacity-70">
-              {flag(saved.origin)} {saved.name}
-            </span>
-            <span>
-              Bundle left{" "}
-              <b className="text-gold">
-                {leftUsd === null ? "…" : usd(Math.max(0, Math.min(leftUsd, balUsd ?? leftUsd) - pendingUsd) * 1e7, 2)}
-              </b>
-            </span>
-          </div>
-
-          <div
-            className="relative mt-4 flex h-64 cursor-pointer touch-none items-center justify-center rounded-3xl gele card"
-            onPointerDown={onDown}
-            onPointerUp={onUp}
+    <>
+      <Ankara height={8} />
+      <main className="mx-auto w-full max-w-md px-4 pb-10 pt-4 select-none">
+        <header className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="font-display text-2xl font-extrabold tracking-tight"
           >
-            <div className="absolute inset-x-0 top-3 text-center text-xs uppercase tracking-[0.25em] opacity-60">
-              Tap or swipe up to spray
+            spray<span className="text-gold">.</span>
+          </Link>
+          <span className="rounded-full bg-leaf/15 px-3 py-1 text-xs font-semibold text-leaf">
+            ● LIVE
+          </span>
+        </header>
+
+        <section className="mt-4">
+          <p className="text-sm uppercase tracking-[0.2em] text-gold/80">
+            {event?.kind ?? "…"}
+          </p>
+          <h1 className="font-display text-4xl font-extrabold leading-[1.05]">
+            {event?.title ?? "Loading…"}
+          </h1>
+          <p className="mt-1 text-sm opacity-70">
+            <b className="text-cream">{usd(total)}</b> sprayed by {sprayers}{" "}
+            {sprayers === 1 ? "guest" : "guests"}
+            {countries.length > 1 && <> from {countries.map(flag).join(" ")}</>}
+          </p>
+        </section>
+
+        {stream && !atVenue && (
+          <div className="mt-4 overflow-hidden rounded-2xl border border-cream/10 bg-black aspect-video">
+            <iframe
+              src={stream}
+              className="h-full w-full"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+              title="Livestream"
+            />
+          </div>
+        )}
+        {stream && (
+          <button
+            className="mt-2 text-xs opacity-60 underline"
+            onClick={() => setAtVenue((v) => !v)}
+          >
+            {atVenue
+              ? "Show the livestream"
+              : "I'm at the venue, hide the livestream"}
+          </button>
+        )}
+
+        {ready && !saved && (
+          <div className="mt-6">
+            <div className="relative mb-5 h-28">
+              <Note
+                value={1}
+                width={130}
+                className="absolute left-2 top-6 -rotate-12 drop-shadow-xl"
+              />
+              <Note
+                value={10}
+                width={140}
+                className="absolute right-4 top-0 rotate-12 drop-shadow-xl"
+              />
+              <Note
+                value={20}
+                width={170}
+                className="wobble absolute left-1/2 top-8 -translate-x-1/2 drop-shadow-2xl"
+              />
             </div>
-            <Note value={note} width={260} className="drop-shadow-[0_20px_30px_rgba(0,0,0,0.45)]" />
-            {pendingUsd > 0 && (
-              <div className="absolute bottom-3 rounded-full bg-black/40 px-3 py-1 text-xs">
-                sending {usd(pendingUsd * 1e7)}…
-              </div>
+            <p className="mb-4 text-center font-display text-2xl font-extrabold">
+              Join the party.{" "}
+              <span className="serif-i text-gold">Make it rain.</span>
+            </p>
+            <Onboard cta="Join and spray with Face ID" />
+          </div>
+        )}
+
+        {saved && !live && (
+          <div className="card mt-6 p-5 pop">
+            <p className="font-display text-2xl font-bold">
+              How much are you bringing tonight, {saved.name || "friend"}?
+            </p>
+            <p className="mt-1 text-sm opacity-70">
+              Like a bundle of notes in your pocket. One Face ID sets it, then
+              every tap sprays with no prompts for {SESSION_HOURS} hours. Spray
+              can never take more than this, and only for this celebration.
+            </p>
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {BUNDLES.map((b) => (
+                <button
+                  key={b}
+                  onClick={() => setBundle(b)}
+                  className={`rounded-2xl py-3 font-display text-lg font-bold transition ${
+                    bundle === b ? "bg-gold text-ink" : "bg-cream/10"
+                  }`}
+                >
+                  ${b}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-xs opacity-60">
+              In your wallet: {balUsd === null ? "…" : usd(balance!, 2)}
+              {balUsd !== null &&
+                balUsd < bundle &&
+                CONFIG.network === "testnet" && (
+                  <>
+                    {" · "}
+                    <button
+                      className="underline"
+                      onClick={topUp}
+                      disabled={!!busy}
+                    >
+                      {busy === "faucet" ? "adding…" : "get $50 test dollars"}
+                    </button>
+                  </>
+                )}
+            </p>
+            <button
+              className="btn btn-gold mt-4 w-full"
+              onClick={unlock}
+              disabled={!!busy}
+            >
+              {busy === "unlock"
+                ? "Confirm with Face ID…"
+                : picking
+                  ? `Add $${bundle} to my bundle`
+                  : `Bring $${bundle} and start spraying`}
+            </button>
+            {picking && (
+              <button
+                className="mt-2 w-full text-sm opacity-60 underline"
+                onClick={() => setPicking(false)}
+              >
+                Keep my current bundle
+              </button>
             )}
           </div>
+        )}
 
-          <div className="mt-4 grid grid-cols-4 gap-2">
-            {NOTES.map((v) => (
-              <button
-                key={v}
-                onClick={() => setNote(v)}
-                className={`rounded-2xl p-1 transition ${note === v ? "ring-2 ring-gold bg-cream/10" : "opacity-70"}`}
-              >
-                <Note value={v} width={80} />
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-4 flex items-center justify-between text-sm">
-            <span className="opacity-70">
-              You sprayed <b className="text-cream">{usd(mine * 1e7)}</b>
-            </span>
-            <button className="btn btn-ghost py-2 text-xs" onClick={() => setPicking(true)}>
-              Add to my bundle
-            </button>
-          </div>
-          {lastTx && (
-            <a className="mt-2 block text-xs text-gold/80 underline" href={explorerTx(lastTx)} target="_blank">
-              Last transaction on Stellar ↗
-            </a>
-          )}
-        </>
-      )}
-
-      {err && <p className="mt-3 rounded-xl bg-coral/15 p-3 text-sm text-coral">{err}</p>}
-
-      <section className="mt-8">
-        <h2 className="text-sm uppercase tracking-[0.2em] opacity-60">Just sprayed</h2>
-        <ul className="mt-2 space-y-2">
-          {recent.slice(0, 12).map((s) => (
-            <li key={s.key} className="card flex items-center justify-between px-4 py-2 text-sm pop">
+        {saved && live && (
+          <>
+            <div className="mt-5 flex items-center justify-between text-sm">
+              <span className="opacity-70">
+                {flag(saved.origin)} {saved.name}
+              </span>
               <span>
-                {flag(s.origin)} <b>{s.name}</b>
+                Bundle left{" "}
+                <b className="text-gold">
+                  {leftUsd === null
+                    ? "…"
+                    : usd(
+                        Math.max(
+                          0,
+                          Math.min(leftUsd, balUsd ?? leftUsd) - pendingUsd,
+                        ) * 1e7,
+                        2,
+                      )}
+                </b>
               </span>
-              <span className="text-gold">
-                {usd(s.amount)} <span className="opacity-60">({s.count}×${Number(s.note) / 1e7})</span>
-              </span>
-            </li>
-          ))}
-          {!recent.length && <li className="text-sm opacity-50">Be the first to spray.</li>}
-        </ul>
-      </section>
+            </div>
 
-      {flying.map((f) => (
-        <div
-          key={f.key}
-          className="flying"
-          style={{ "--dx": `${f.dx}px`, "--rot": `${f.rot}deg` } as React.CSSProperties}
-        >
-          <Note value={f.value} width={200} />
-        </div>
-      ))}
-    </main>
+            <div
+              className="relative mt-4 flex h-64 cursor-pointer touch-none items-center justify-center rounded-3xl gele card"
+              onPointerDown={onDown}
+              onPointerUp={onUp}
+            >
+              <div className="absolute inset-x-0 top-3 text-center text-xs uppercase tracking-[0.25em] opacity-60">
+                Tap or swipe up to spray
+              </div>
+              <Note
+                value={note}
+                width={260}
+                className={`drop-shadow-[0_20px_30px_rgba(0,0,0,0.45)] ${combo === 0 ? "wobble" : ""}`}
+              />
+              {combo >= 2 && (
+                <div
+                  key={combo}
+                  className="pop absolute right-4 top-10 rotate-6 rounded-full bg-coral px-3 py-1 font-display text-lg font-extrabold text-ink shadow-lg"
+                >
+                  ×{combo} {combo >= 5 ? "🔥" : ""}
+                </div>
+              )}
+              {pendingUsd > 0 && (
+                <div className="absolute bottom-3 rounded-full bg-black/40 px-3 py-1 text-xs">
+                  sending {usd(pendingUsd * 1e7)}…
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {NOTES.map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setNote(v)}
+                  className={`rounded-2xl p-1 transition ${note === v ? "ring-2 ring-gold bg-cream/10" : "opacity-70"}`}
+                >
+                  <Note value={v} width={80} />
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 flex items-center justify-between text-sm">
+              <span className="opacity-70">
+                You sprayed <b className="text-cream">{usd(mine * 1e7)}</b>
+              </span>
+              <button
+                className="btn btn-ghost py-2 text-xs"
+                onClick={() => setPicking(true)}
+              >
+                Add to my bundle
+              </button>
+            </div>
+            {lastTx && (
+              <a
+                className="mt-2 block text-xs text-gold/80 underline"
+                href={explorerTx(lastTx)}
+                target="_blank"
+              >
+                Last transaction on Stellar ↗
+              </a>
+            )}
+          </>
+        )}
+
+        {err && (
+          <p className="mt-3 rounded-xl bg-coral/15 p-3 text-sm text-coral">
+            {err}
+          </p>
+        )}
+
+        <section className="mt-8">
+          <h2 className="text-sm uppercase tracking-[0.2em] opacity-60">
+            Just sprayed
+          </h2>
+          <ul className="mt-2 space-y-2">
+            {recent.slice(0, 12).map((s) => (
+              <li
+                key={s.key}
+                className="card flex items-center justify-between px-4 py-2 text-sm pop"
+              >
+                <span>
+                  {flag(s.origin)} <b>{s.name}</b>
+                </span>
+                <span className="text-gold">
+                  {usd(s.amount)}{" "}
+                  <span className="opacity-60">
+                    ({s.count}×${Number(s.note) / 1e7})
+                  </span>
+                </span>
+              </li>
+            ))}
+            {!recent.length && (
+              <li className="text-sm opacity-50">Be the first to spray.</li>
+            )}
+          </ul>
+        </section>
+
+        {flying.map((f) => (
+          <div
+            key={f.key}
+            className="flying"
+            style={
+              {
+                "--dx": `${f.dx}px`,
+                "--rot": `${f.rot}deg`,
+              } as React.CSSProperties
+            }
+          >
+            <Note value={f.value} width={200} />
+          </div>
+        ))}
+      </main>
+    </>
   );
 }
 
@@ -337,7 +471,9 @@ function Missing() {
   return (
     <main className="mx-auto max-w-md p-8 text-center">
       <h1 className="font-display text-2xl font-bold">No celebration here</h1>
-      <p className="mt-2 opacity-70">Check the link or QR code you were given.</p>
+      <p className="mt-2 opacity-70">
+        Check the link or QR code you were given.
+      </p>
       <Link className="btn btn-gold mt-6" href="/">
         Go home
       </Link>

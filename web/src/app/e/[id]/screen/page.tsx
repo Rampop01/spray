@@ -3,12 +3,23 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import confetti from "canvas-confetti";
 import { Note } from "@/components/Note";
+import { Ankara, hypeLine } from "@/components/Vibe";
 import { useCelebration } from "@/hooks/useCelebration";
 import type { Spray } from "@/lib/chain";
 import { flag, usd } from "@/lib/config";
 
-type Drop = { key: string; value: number; left: number; dur: number; drift: number; r0: number; r1: number; w: number };
+type Drop = {
+  key: string;
+  value: number;
+  left: number;
+  dur: number;
+  drift: number;
+  r0: number;
+  r1: number;
+  w: number;
+};
 
 const DENOMS = [1, 5, 10, 20];
 
@@ -18,6 +29,12 @@ export default function ScreenPage() {
   const [drops, setDrops] = useState<Drop[]>([]);
   const [url, setUrl] = useState("");
   const [glow, setGlow] = useState(0);
+  const [hype, setHype] = useState<{
+    key: number;
+    line: string;
+    s: Spray;
+  } | null>(null);
+  const hypeN = useRef(0);
 
   const onNew = useCallback((fresh: Spray[]) => {
     const add: Drop[] = [];
@@ -40,9 +57,42 @@ export default function ScreenPage() {
     setDrops((d) => [...d, ...add].slice(-160));
     setTimeout(() => setDrops((d) => d.filter((x) => !add.includes(x))), 7500);
     setGlow((g) => g + 1);
+
+    // Big moments get the crowd going.
+    const big = fresh.reduce<Spray | null>(
+      (m, s) => (!m || s.amount > m.amount ? s : m),
+      null,
+    );
+    if (big && (big.amount >= 200_000_000n || big.count >= 5)) {
+      const n = ++hypeN.current;
+      setHype({ key: n, line: hypeLine(n), s: big });
+      const colors = ["#f5c542", "#ff6b5b", "#3ddc97", "#b88cff", "#fff6e5"];
+      confetti({
+        particleCount: 140,
+        spread: 100,
+        origin: { x: 0.35, y: 0.55 },
+        colors,
+        scalar: 1.2,
+      });
+      setTimeout(
+        () =>
+          confetti({
+            particleCount: 90,
+            angle: 120,
+            spread: 70,
+            origin: { x: 1, y: 0.8 },
+            colors,
+          }),
+        250,
+      );
+      setTimeout(() => setHype((h) => (h?.key === n ? null : h)), 2700);
+    }
   }, []);
 
-  const { event, total, sprayers, leaders, countries, recent } = useCelebration(id, onNew);
+  const { event, total, sprayers, leaders, countries, recent } = useCelebration(
+    id,
+    onNew,
+  );
   // Until something new lands, show the latest few from history.
   const board = recent.slice(0, 5).map((s) => ({ key: s.key, s }));
   const shown = useTicker(total);
@@ -51,6 +101,28 @@ export default function ScreenPage() {
 
   return (
     <main className="relative h-screen w-screen overflow-hidden gele">
+      <div className="absolute inset-x-0 top-0 z-30">
+        <Ankara height={12} />
+      </div>
+      <div className="absolute inset-x-0 bottom-0 z-30">
+        <Ankara height={12} />
+      </div>
+      {hype && (
+        <div
+          key={hype.key}
+          className="pointer-events-none absolute inset-0 z-40 grid place-items-center bg-[radial-gradient(ellipse_at_center,rgba(26,11,46,0.85)_0%,rgba(26,11,46,0.55)_35%,transparent_65%)]"
+        >
+          <div className="hype text-center">
+            <p className="font-display text-[8rem] font-extrabold leading-none text-shine drop-shadow-[0_10px_40px_rgba(0,0,0,0.6)]">
+              {hype.line}
+            </p>
+            <p className="mt-4 text-4xl font-bold drop-shadow-lg">
+              {flag(hype.s.origin)} {hype.s.name} sprayed{" "}
+              <span className="text-gold">{usd(hype.s.amount)}</span>
+            </p>
+          </div>
+        </div>
+      )}
       <div className="pointer-events-none absolute inset-0 z-20">
         {drops.map((d) => (
           <div
@@ -66,19 +138,30 @@ export default function ScreenPage() {
               } as React.CSSProperties
             }
           >
-            <Note value={d.value} width={d.w} className="drop-shadow-[0_12px_20px_rgba(0,0,0,0.5)]" />
+            <Note
+              value={d.value}
+              width={d.w}
+              className="drop-shadow-[0_12px_20px_rgba(0,0,0,0.5)]"
+            />
           </div>
         ))}
       </div>
 
-      <div className="relative z-10 grid h-full grid-cols-[1fr_360px] gap-8 p-10">
+      <div className="relative z-10 grid h-full grid-cols-[1fr_380px] gap-8 px-10 pb-12 pt-14">
         <section className="flex min-h-0 flex-col">
-          <p className="text-xl uppercase tracking-[0.35em] text-gold/80">{event?.kind}</p>
-          <h1 className="font-display text-6xl font-extrabold leading-[1.02] xl:text-7xl">{event?.title ?? " "}</h1>
+          <p className="text-xl uppercase tracking-[0.35em] text-gold/80">
+            {event?.kind}
+          </p>
+          <h1 className="font-display text-6xl font-extrabold leading-[1.02] xl:text-7xl">
+            {event?.title ?? " "}
+          </h1>
 
           <div className="mt-6 flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden pb-6">
             {board.map(({ key, s }) => (
-              <div key={key} className="card flex w-fit items-center gap-3 px-5 py-3 text-2xl pop">
+              <div
+                key={key}
+                className="card flex w-fit items-center gap-3 px-5 py-3 text-2xl pop"
+              >
                 <span className="text-3xl">{flag(s.origin)}</span>
                 <b>{s.name}</b>
                 <span className="opacity-70">sprayed</span>
@@ -87,8 +170,13 @@ export default function ScreenPage() {
             ))}
           </div>
           <div>
-            <p className="text-lg uppercase tracking-[0.3em] opacity-60">Sprayed so far</p>
-            <p key={glow} className="font-display text-[9rem] font-extrabold leading-none text-gold glow tabular-nums">
+            <p className="text-lg uppercase tracking-[0.3em] opacity-60">
+              Sprayed so far
+            </p>
+            <p
+              key={glow}
+              className="font-display text-[9rem] font-extrabold leading-none text-gold glow tabular-nums"
+            >
               {usd(shown)}
             </p>
             <p className="mt-3 text-2xl opacity-80">
@@ -96,36 +184,68 @@ export default function ScreenPage() {
               {countries.length > 0 && (
                 <>
                   {" "}
-                  · live from <span className="text-3xl">{countries.map(flag).join(" ")}</span>
+                  · live from{" "}
+                  <span className="text-3xl">
+                    {countries.map(flag).join(" ")}
+                  </span>
                 </>
               )}
             </p>
           </div>
-
         </section>
 
         <aside className="flex flex-col gap-6">
           <div className="card p-6">
-            <h2 className="text-sm uppercase tracking-[0.3em] text-gold/80">Top sprayers</h2>
+            <h2 className="text-sm uppercase tracking-[0.3em] text-gold/80">
+              Top sprayers
+            </h2>
+            {leaders[0] && (
+              <div className="mt-3 rounded-2xl bg-gradient-to-r from-gold/25 to-coral/20 p-4">
+                <p className="text-xs uppercase tracking-[0.3em] text-gold">
+                  👑 Odogwu of the night
+                </p>
+                <p className="mt-1 truncate font-display text-3xl font-extrabold">
+                  {flag(leaders[0].origin)} {leaders[0].name}
+                </p>
+                <p className="font-display text-2xl font-bold text-gold">
+                  {usd(leaders[0].total)}
+                </p>
+              </div>
+            )}
             <ol className="mt-3 space-y-3">
-              {leaders.slice(0, 5).map((l, i) => (
-                <li key={l.guest} className="flex items-center justify-between text-xl">
+              {leaders.slice(1, 6).map((l, i) => (
+                <li
+                  key={l.guest}
+                  className="flex items-center justify-between text-xl"
+                >
                   <span className="truncate">
-                    <span className="mr-2 opacity-60">{i === 0 ? "👑" : i + 1}</span>
+                    <span className="mr-2 opacity-60">{i + 2}</span>
                     {flag(l.origin)} {l.name}
                   </span>
                   <b className="text-gold tabular-nums">{usd(l.total)}</b>
                 </li>
               ))}
-              {!leaders.length && <li className="text-lg opacity-50">Waiting for the first note…</li>}
+              {!leaders.length && (
+                <li className="text-lg opacity-50">
+                  Waiting for the first note…
+                </li>
+              )}
             </ol>
           </div>
 
           <div className="card mt-auto flex flex-col items-center p-6 text-center">
-            <div className="rounded-2xl bg-cream p-4">{url && <QRCodeSVG value={url} size={220} />}</div>
-            <p className="mt-4 font-display text-3xl font-extrabold">Scan to spray</p>
-            <p className="mt-1 text-sm opacity-70">No app. Face ID and you&apos;re in.</p>
-            <p className="mt-3 break-all text-xs opacity-50">{url.replace(/^https?:\/\//, "")}</p>
+            <div className="rounded-2xl bg-cream p-4">
+              {url && <QRCodeSVG value={url} size={220} />}
+            </div>
+            <p className="mt-4 font-display text-3xl font-extrabold">
+              Scan to spray
+            </p>
+            <p className="mt-1 text-sm opacity-70">
+              No app. Face ID and you&apos;re in.
+            </p>
+            <p className="mt-3 break-all text-xs opacity-50">
+              {url.replace(/^https?:\/\//, "")}
+            </p>
           </div>
         </aside>
       </div>
@@ -146,7 +266,11 @@ function useTicker(target: bigint) {
       const k = Math.min(1, (t - start) / 1200);
       const e = 1 - (1 - k) ** 3;
       // Tick in whole dollars; land exactly on the target.
-      setV(k < 1 ? BigInt(Math.round((a + (b - a) * e) / 1e7)) * 10_000_000n : target);
+      setV(
+        k < 1
+          ? BigInt(Math.round((a + (b - a) * e) / 1e7)) * 10_000_000n
+          : target,
+      );
       if (k < 1) raf = requestAnimationFrame(step);
       else from.current = target;
     };

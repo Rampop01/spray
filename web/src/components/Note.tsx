@@ -9,7 +9,15 @@ const STYLES: Record<number, { a: string; b: string; ink: string }> = {
   20: { a: "#ffe07a", b: "#d99a1e", ink: "#3a2604" },
 };
 
-export function Note({ value, width = 180, className = "" }: { value: number; width?: number; className?: string }) {
+export function Note({
+  value,
+  width = 180,
+  className = "",
+}: {
+  value: number;
+  width?: number;
+  className?: string;
+}) {
   const s = STYLES[value] ?? STYLES[1];
   const id = `n${value}`;
   return (
@@ -26,25 +34,75 @@ export function Note({ value, width = 180, className = "" }: { value: number; wi
           <stop offset="0" stopColor={s.a} />
           <stop offset="1" stopColor={s.b} />
         </linearGradient>
-        <pattern id={`${id}p`} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <pattern
+          id={`${id}p`}
+          width="10"
+          height="10"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
           <rect width="10" height="10" fill="transparent" />
           <rect width="2" height="10" fill="rgba(255,255,255,0.18)" />
         </pattern>
       </defs>
       <rect x="1" y="1" width="198" height="98" rx="10" fill={`url(#${id}g)`} />
       <rect x="1" y="1" width="198" height="98" rx="10" fill={`url(#${id}p)`} />
-      <rect x="8" y="8" width="184" height="84" rx="7" fill="none" stroke={s.ink} strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="4 3" />
+      <rect
+        x="8"
+        y="8"
+        width="184"
+        height="84"
+        rx="7"
+        fill="none"
+        stroke={s.ink}
+        strokeOpacity="0.35"
+        strokeWidth="1.5"
+        strokeDasharray="4 3"
+      />
       <circle cx="150" cy="50" r="30" fill="rgba(255,255,255,0.22)" />
-      <text x="150" y="61" textAnchor="middle" fontSize="32" fontWeight="800" fill={s.ink} fontFamily="system-ui">
+      <text
+        x="150"
+        y="61"
+        textAnchor="middle"
+        fontSize="32"
+        fontWeight="800"
+        fill={s.ink}
+        fontFamily="system-ui"
+      >
         ${value}
       </text>
-      <text x="20" y="34" fontSize="15" fontWeight="800" letterSpacing="3" fill={s.ink} fontFamily="system-ui">
+      <text
+        x="20"
+        y="34"
+        fontSize="15"
+        fontWeight="800"
+        letterSpacing="3"
+        fill={s.ink}
+        fontFamily="system-ui"
+      >
         SPRAY
       </text>
-      <text x="20" y="52" fontSize="8" fontWeight="600" letterSpacing="1" fill={s.ink} fillOpacity="0.7" fontFamily="system-ui">
+      <text
+        x="20"
+        y="52"
+        fontSize="8"
+        fontWeight="600"
+        letterSpacing="1"
+        fill={s.ink}
+        fillOpacity="0.7"
+        fontFamily="system-ui"
+      >
         CELEBRATION NOTE
       </text>
-      <text x="20" y="82" fontSize="9" fontWeight="700" fill={s.ink} fillOpacity="0.75" fontFamily="system-ui">
+      <text
+        x="20"
+        y="82"
+        fontSize="9"
+        fontWeight="700"
+        fill={s.ink}
+        fillOpacity="0.75"
+        fontFamily="system-ui"
+      >
         ON STELLAR · USDC
       </text>
     </svg>

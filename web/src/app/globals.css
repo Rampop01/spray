@@ -145,3 +145,96 @@ body {
 .glow {
   animation: pulse-gold 1.2s ease-out;
 }
+
+/* Endless background rain */
+@keyframes rain-loop {
+  0% {
+    transform: translate3d(0, -35vh, 0) rotate(var(--r0));
+  }
+  100% {
+    transform: translate3d(var(--drift), 120vh, 0) rotate(var(--r1));
+  }
+}
+.rain-loop {
+  position: absolute;
+  top: 0;
+  animation-name: rain-loop;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.marquee {
+  animation: marquee linear infinite;
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-6px);
+  }
+}
+.wobble {
+  animation: wobble 3.2s ease-in-out infinite;
+}
+
+@keyframes hype {
+  0% {
+    transform: scale(0.4) rotate(-8deg);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(1.12) rotate(3deg);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1) rotate(-2deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.05) translateY(-30px);
+    opacity: 0;
+  }
+}
+.hype {
+  animation: hype 2.6s ease-out forwards;
+}
+
+.text-shine {
+  background: linear-gradient(100deg, #ffe07a 0%, #f5c542 30%, #fff6e5 45%, #f5c542 60%, #d99a1e 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 4s linear infinite;
+}
+@keyframes shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.serif-i {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rain-loop,
+  .marquee,
+  .wobble,
+  .text-shine {
+    animation: none !important;
+  }
+}

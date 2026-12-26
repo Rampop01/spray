@@ -5,7 +5,13 @@ import { COUNTRIES, flag, guessCountry } from "@/lib/config";
 import { connectWallet, createWallet, loadSaved } from "@/lib/wallet";
 
 /** Name, country, then a passkey. No app, no seed phrase. */
-export function Onboard({ cta = "Continue with Face ID", onDone }: { cta?: string; onDone?: () => void }) {
+export function Onboard({
+  cta = "Continue with Face ID",
+  onDone,
+}: {
+  cta?: string;
+  onDone?: () => void;
+}) {
   const [name, setName] = useState("");
   const [origin, setOrigin] = useState("NG");
   const [busy, setBusy] = useState<"" | "create" | "connect">("");
@@ -30,7 +36,9 @@ export function Onboard({ cta = "Continue with Face ID", onDone }: { cta?: strin
   return (
     <div className="card p-5 space-y-4 pop">
       <div>
-        <label className="text-sm opacity-70">Your name on the big screen</label>
+        <label className="text-sm opacity-70">
+          Your name on the big screen
+        </label>
         <input
           className="field mt-1"
           placeholder="e.g. Aunty Bisi"
@@ -41,7 +49,11 @@ export function Onboard({ cta = "Continue with Face ID", onDone }: { cta?: strin
       </div>
       <div>
         <label className="text-sm opacity-70">Spraying from</label>
-        <select className="field mt-1" value={origin} onChange={(e) => setOrigin(e.target.value)}>
+        <select
+          className="field mt-1"
+          value={origin}
+          onChange={(e) => setOrigin(e.target.value)}
+        >
           {COUNTRIES.map(([cc, n]) => (
             <option key={cc} value={cc} className="text-black">
               {flag(cc)} {n}
@@ -49,16 +61,24 @@ export function Onboard({ cta = "Continue with Face ID", onDone }: { cta?: strin
           ))}
         </select>
       </div>
-      <button className="btn btn-gold w-full" disabled={!name.trim() || !!busy} onClick={() => go("create")}>
+      <button
+        className="btn btn-gold w-full"
+        disabled={!name.trim() || !!busy}
+        onClick={() => go("create")}
+      >
         {busy === "create" ? "Setting up your wallet…" : cta}
       </button>
-      <button className="w-full text-sm opacity-70 underline underline-offset-4" disabled={!!busy} onClick={() => go("connect")}>
+      <button
+        className="w-full text-sm opacity-70 underline underline-offset-4"
+        disabled={!!busy}
+        onClick={() => go("connect")}
+      >
         {busy === "connect" ? "Unlocking…" : "I already have a Spray wallet"}
       </button>
       {err && <p className="text-coral text-sm">{err}</p>}
       <p className="text-xs opacity-50 leading-relaxed">
-        Your fingerprint or Face ID creates a wallet that only you control. No app to install, no seed phrase, no
-        network fees.
+        Your fingerprint or Face ID creates a wallet that only you control. No
+        app to install, no seed phrase, no network fees.
       </p>
     </div>
   );
@@ -66,7 +86,9 @@ export function Onboard({ cta = "Continue with Face ID", onDone }: { cta?: strin
 
 export function friendly(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
-  if (/NotAllowed|cancel|abort/i.test(m)) return "Cancelled. Tap again when you're ready.";
-  if (/balance|resulting balance|#10\b/i.test(m)) return "Not enough dollars in your wallet.";
+  if (/NotAllowed|cancel|abort/i.test(m))
+    return "Cancelled. Tap again when you're ready.";
+  if (/balance|resulting balance|#10\b/i.test(m))
+    return "Not enough dollars in your wallet.";
   return m.length > 160 ? m.slice(0, 160) + "…" : m;
 }
