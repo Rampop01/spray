@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-sans-i);
+  --font-display: var(--font-bric);
+  --color-ink: #1a0b2e;
+  --color-plum: #2a1147;
+  --color-velvet: #3d1a66;
+  --color-gold: #f5c542;
+  --color-gold-deep: #d99a1e;
+  --color-coral: #ff6b5b;
+  --color-leaf: #3ddc97;
+  --color-cream: #fff6e5;
+}
+
+body {
+  background: radial-gradient(1200px 800px at 80% -10%, #4a1f7a 0%, transparent 60%),
+    radial-gradient(900px 700px at -10% 110%, #5b1d3f 0%, transparent 55%), var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-sans-i), system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-bric), system-ui, sans-serif;
+}
+
+.gele {
+  background-image: repeating-linear-gradient(
+      135deg,
+      rgba(245, 197, 66, 0.07) 0 2px,
+      transparent 2px 14px
+    ),
+    repeating-linear-gradient(45deg, rgba(255, 107, 91, 0.05) 0 2px, transparent 2px 18px);
+}
+
+.card {
+  background: rgba(255, 246, 229, 0.06);
+  border: 1px solid rgba(255, 246, 229, 0.12);
+  border-radius: 1.25rem;
+  backdrop-filter: blur(8px);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.85rem 1.4rem;
+  font-weight: 700;
+  transition: transform 0.08s ease, opacity 0.2s;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.5;
+}
+.btn-gold {
+  background: linear-gradient(180deg, #ffd96a, var(--color-gold-deep));
+  color: var(--color-ink);
+  box-shadow: 0 8px 30px -8px rgba(245, 197, 66, 0.6);
+}
+.btn-ghost {
+  border: 1px solid rgba(255, 246, 229, 0.25);
+}
+
+.field {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 246, 229, 0.18);
+  border-radius: 0.9rem;
+  padding: 0.8rem 1rem;
+  color: var(--color-cream);
+  outline: none;
+}
+.field:focus {
+  border-color: var(--color-gold);
+}
+
+/* A note leaving the guest's hand */
+@keyframes fly {
+  0% {
+    transform: translate(-50%, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), -120vh) rotate(var(--rot)) scale(0.7);
+    opacity: 0;
+  }
+}
+.flying {
+  position: fixed;
+  left: 50%;
+  bottom: 22vh;
+  animation: fly 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* A note raining on the big screen */
+@keyframes rain {
+  0% {
+    transform: translate3d(0, -30vh, 0) rotate(var(--r0));
+  }
+  100% {
+    transform: translate3d(var(--drift), 115vh, 0) rotate(var(--r1));
+  }
+}
+.raining {
+  position: absolute;
+  top: 0;
+  animation: rain var(--dur) linear forwards;
+  will-change: transform;
+}
+
+@keyframes pop {
+  0% {
+    transform: translateY(12px) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.pop {
+  animation: pop 0.35s ease-out both;
+}
+
+@keyframes pulse-gold {
+  0%,
+  100% {
+    text-shadow: 0 0 0 rgba(245, 197, 66, 0);
+  }
+  50% {
+    text-shadow: 0 0 40px rgba(245, 197, 66, 0.55);
+  }
+}
+.glow {
+  animation: pulse-gold 1.2s ease-out;
+}

@@ -1,0 +1,162 @@
+import { Address, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { CONFIG } from "./config";
+
+export const server = new rpc.Server(CONFIG.rpcUrl);
+
+export type SprayEvent = {
+  host: string;
+  token: string;
+  title: string;
+  kind: string;
+  stream_url: string;
+  created_at: bigint;
+  open: boolean;
+  total: bigint;
+  notes: bigint;
+  sprayers: number;
+};
+
+export type Spray = {
+  key: string;
+  txHash: string;
+  ledger: number;
+  at: number;
+  guest: string;
+  note: bigint;
+  count: number;
+  amount: bigint;
+  name: string;
+  origin: string;
+  eventTotal: bigint;
+};
+
+let clientP: Promise<contract.Client> | null = null;
+
+/** Contract client whose spec is read from the chain. Writes are signed by the wallet. */
+export function sprayClient() {
+  clientP ??= contract.Client.from({
+    contractId: CONFIG.sprayId,
+    networkPassphrase: CONFIG.passphrase,
+    rpcUrl: CONFIG.rpcUrl,
+    publicKey: CONFIG.simSource,
+  });
+  return clientP;
+}
+
+export async function getEvent(id: number): Promise<SprayEvent | null> {
+  const c = (await sprayClient()) as unknown as {
+    event: (a: { id: number }) => Promise<{ result: SprayEvent }>;
+  };
+  try {
+    const tx = await c.event({ id });
+    return tx.result;
+  } catch {
+    return null;
+  }
+}
+
+export async function getUsdcBalance(addr: string): Promise<bigint> {
+  const key = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(CONFIG.usdcId).toScAddress(),
+      key: xdr.ScVal.scvVec([
+        nativeToScVal("Balance", { type: "symbol" }),
+        new Address(addr).toScVal(),
+      ]),
+      durability: xdr.ContractDataDurability.persistent(),
+    }),
+  );
+  const res = await server.getLedgerEntries(key);
+  const entry = res.entries[0];
+  if (!entry) return 0n;
+  const v = scValToNative(entry.val.contractData().val());
+  return BigInt(v.amount ?? 0);
+}
+
+const SPRAYED = nativeToScVal("sprayed", { type: "symbol" }).toXDR("base64");
+
+/** Read sprays for one celebration from contract events, from `startLedger` on. */
+export async function fetchSprays(
+  id: number,
+  startLedger?: number,
+  cursor?: string,
+): Promise<{ sprays: Spray[]; cursor?: string; latest: number }> {
+  const idTopic = nativeToScVal(id, { type: "u32" }).toXDR("base64");
+  const filters = [
+    { type: "contract" as const, contractIds: [CONFIG.sprayId], topics: [[SPRAYED, idTopic, "*"]] },
+  ];
+  const res = cursor
+    ? await server.getEvents({ filters, cursor, limit: 200 })
+    : await server.getEvents({ filters, startLedger: startLedger!, limit: 200 });
+  const sprays: Spray[] = res.events.map((e) => {
+    const v = scValToNative(e.value) as Record<string, unknown>;
+    return {
+      key: e.id,
+      txHash: e.txHash,
+      ledger: e.ledger,
+      at: Date.parse(e.ledgerClosedAt),
+      guest: scValToNative(e.topic[2]) as string,
+      note: BigInt(v.note as bigint),
+      count: Number(v.count),
+      amount: BigInt(v.amount as bigint),
+      name: String(v.name || "A guest"),
+      origin: String(v.origin || ""),
+      eventTotal: BigInt(v.event_total as bigint),
+    };
+  });
+  return { sprays, cursor: res.cursor, latest: res.latestLedger };
+}
+
+/** The oldest ledger the RPC still has events for. */
+export async function oldestLedger() {
+  const h = await server.getHealth();
+  return h.oldestLedger ?? (await server.getLatestLedger()).sequence - 100_000;
+}
+
+/** Live feed: calls `onSprays` with every new batch, from the start of retention. */
+export function watchSprays(id: number, onSprays: (s: Spray[]) => void, everyMs = 2000) {
+  let stopped = false;
+  let cursor: string | undefined;
+  let timer: ReturnType<typeof setTimeout>;
+  const tick = async () => {
+    try {
+      if (!cursor) {
+        const start = await oldestLedger();
+        const r = await fetchSprays(id, start + 1);
+        cursor = r.cursor;
+        if (r.sprays.length) onSprays(r.sprays);
+      }
+      // Drain pages.
+      for (let i = 0; i < 20 && !stopped; i++) {
+        const r = await fetchSprays(id, undefined, cursor);
+        cursor = r.cursor ?? cursor;
+        if (r.sprays.length) onSprays(r.sprays);
+        if (r.sprays.length < 200) break;
+      }
+    } catch (e) {
+      console.warn("watchSprays", e);
+    }
+    if (!stopped) timer = setTimeout(tick, everyMs);
+  };
+  tick();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
+let usdcP: Promise<contract.Client> | null = null;
+
+/** What is left of a guest's spraying budget (the token allowance to Spray). */
+export async function getBudgetLeft(guest: string): Promise<bigint> {
+  usdcP ??= contract.Client.from({
+    contractId: CONFIG.usdcId,
+    networkPassphrase: CONFIG.passphrase,
+    rpcUrl: CONFIG.rpcUrl,
+    publicKey: CONFIG.simSource,
+  });
+  const c = (await usdcP) as unknown as {
+    allowance: (a: { from: string; spender: string }) => Promise<{ result: bigint }>;
+  };
+  return BigInt((await c.allowance({ from: guest, spender: CONFIG.sprayId })).result);
+}
