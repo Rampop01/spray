@@ -107,31 +107,43 @@ export async function fetchSprays(
   return { sprays, cursor: res.cursor, latest: res.latestLedger };
 }
 
-/** The oldest ledger the RPC still has events for. */
-export async function oldestLedger() {
-  const h = await server.getHealth();
-  return h.oldestLedger ?? (await server.getLatestLedger()).sequence - 100_000;
+/** Ledger a cursor points at (cursors are TOIDs: ledger << 32 | …). */
+function cursorLedger(c?: string) {
+  if (!c) return 0;
+  return Number(BigInt(c.split("-")[0]) >> 32n);
 }
 
-/** Live feed: calls `onSprays` with every new batch, from the start of retention. */
-export function watchSprays(id: number, onSprays: (s: Spray[]) => void, everyMs = 2000) {
+/**
+ * Live feed: calls `onSprays` with every batch of sprays for celebration `id`.
+ * Starts at the ledger the celebration was opened in (estimated from its
+ * timestamp), pages through to the present, then polls for new ones.
+ */
+export function watchSprays(
+  id: number,
+  createdAt: bigint,
+  onSprays: (s: Spray[]) => void,
+  everyMs = 2000,
+) {
   let stopped = false;
   let cursor: string | undefined;
   let timer: ReturnType<typeof setTimeout>;
   const tick = async () => {
     try {
       if (!cursor) {
-        const start = await oldestLedger();
-        const r = await fetchSprays(id, start + 1);
+        const h = await server.getHealth();
+        const age = Math.max(0, Date.now() / 1000 - Number(createdAt));
+        const guess = h.latestLedger - Math.ceil(age / 5) - 720;
+        const start = Math.max(h.oldestLedger + 1, guess);
+        const r = await fetchSprays(id, start);
         cursor = r.cursor;
         if (r.sprays.length) onSprays(r.sprays);
       }
-      // Drain pages.
-      for (let i = 0; i < 20 && !stopped; i++) {
+      // The RPC scans a bounded window per request: page until caught up.
+      for (let i = 0; i < 40 && !stopped; i++) {
         const r = await fetchSprays(id, undefined, cursor);
         cursor = r.cursor ?? cursor;
         if (r.sprays.length) onSprays(r.sprays);
-        if (r.sprays.length < 200) break;
+        if (r.sprays.length < 200 && cursorLedger(cursor) >= r.latest - 1) break;
       }
     } catch (e) {
       console.warn("watchSprays", e);

@@ -9,7 +9,6 @@ import type { Spray } from "@/lib/chain";
 import { flag, usd } from "@/lib/config";
 
 type Drop = { key: string; value: number; left: number; dur: number; drift: number; r0: number; r1: number; w: number };
-type Shout = { key: string; s: Spray };
 
 const DENOMS = [1, 5, 10, 20];
 
@@ -17,7 +16,6 @@ const DENOMS = [1, 5, 10, 20];
 export default function ScreenPage() {
   const id = Number(useParams<{ id: string }>().id);
   const [drops, setDrops] = useState<Drop[]>([]);
-  const [shouts, setShouts] = useState<Shout[]>([]);
   const [url, setUrl] = useState("");
   const [glow, setGlow] = useState(0);
 
@@ -41,11 +39,12 @@ export default function ScreenPage() {
     }
     setDrops((d) => [...d, ...add].slice(-160));
     setTimeout(() => setDrops((d) => d.filter((x) => !add.includes(x))), 7500);
-    setShouts((xs) => [...fresh.map((s) => ({ key: s.key, s })).reverse(), ...xs].slice(0, 6));
     setGlow((g) => g + 1);
   }, []);
 
-  const { event, total, sprayers, leaders, countries } = useCelebration(id, onNew);
+  const { event, total, sprayers, leaders, countries, recent } = useCelebration(id, onNew);
+  // Until something new lands, show the latest few from history.
+  const board = recent.slice(0, 5).map((s) => ({ key: s.key, s }));
   const shown = useTicker(total);
 
   useEffect(() => setUrl(`${window.location.origin}/e/${id}`), [id]);
@@ -73,11 +72,21 @@ export default function ScreenPage() {
       </div>
 
       <div className="relative z-10 grid h-full grid-cols-[1fr_360px] gap-8 p-10">
-        <section className="flex flex-col">
+        <section className="flex min-h-0 flex-col">
           <p className="text-xl uppercase tracking-[0.35em] text-gold/80">{event?.kind}</p>
           <h1 className="font-display text-6xl font-extrabold leading-[1.02] xl:text-7xl">{event?.title ?? " "}</h1>
 
-          <div className="mt-auto">
+          <div className="mt-6 flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden pb-6">
+            {board.map(({ key, s }) => (
+              <div key={key} className="card flex w-fit items-center gap-3 px-5 py-3 text-2xl pop">
+                <span className="text-3xl">{flag(s.origin)}</span>
+                <b>{s.name}</b>
+                <span className="opacity-70">sprayed</span>
+                <b className="text-gold">{usd(s.amount)}</b>
+              </div>
+            ))}
+          </div>
+          <div>
             <p className="text-lg uppercase tracking-[0.3em] opacity-60">Sprayed so far</p>
             <p key={glow} className="font-display text-[9rem] font-extrabold leading-none text-gold glow tabular-nums">
               {usd(shown)}
@@ -93,16 +102,6 @@ export default function ScreenPage() {
             </p>
           </div>
 
-          <div className="mt-8 space-y-2">
-            {shouts.map(({ key, s }) => (
-              <div key={key} className="card inline-flex items-center gap-3 px-5 py-3 text-2xl pop mr-3">
-                <span className="text-3xl">{flag(s.origin)}</span>
-                <b>{s.name}</b>
-                <span className="opacity-70">sprayed</span>
-                <b className="text-gold">{usd(s.amount)}</b>
-              </div>
-            ))}
-          </div>
         </section>
 
         <aside className="flex flex-col gap-6">
@@ -146,7 +145,8 @@ function useTicker(target: bigint) {
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / 1200);
       const e = 1 - (1 - k) ** 3;
-      setV(BigInt(Math.round(a + (b - a) * e)));
+      // Tick in whole dollars; land exactly on the target.
+      setV(k < 1 ? BigInt(Math.round((a + (b - a) * e) / 1e7)) * 10_000_000n : target);
       if (k < 1) raf = requestAnimationFrame(step);
       else from.current = target;
     };

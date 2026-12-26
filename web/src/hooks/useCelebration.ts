@@ -23,22 +23,29 @@ export function useCelebration(id: number, onNew?: (s: Spray[]) => void) {
     const load = () => getEvent(id).then((e) => live && setEvent(e));
     load();
     const t = setInterval(load, 15_000);
-    const stop = watchSprays(id, (batch) => {
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [id]);
+
+  const createdAt = event?.created_at;
+  useEffect(() => {
+    if (createdAt === undefined) return;
+    const stop = watchSprays(id, createdAt, (batch) => {
       const fresh = batch.filter((s) => !seen.current.has(s.key));
       fresh.forEach((s) => seen.current.add(s.key));
       if (!fresh.length) return;
       setSprays((prev) => [...prev, ...fresh]);
       if (primed.current) onNewRef.current?.(fresh);
     });
-    // Anything that arrives after the first fetch window counts as new.
-    const p = setTimeout(() => (primed.current = true), 2500);
+    // Anything that arrives after the catch-up window counts as new.
+    const p = setTimeout(() => (primed.current = true), 6000);
     return () => {
-      live = false;
-      clearInterval(t);
       clearTimeout(p);
       stop();
     };
-  }, [id]);
+  }, [id, createdAt]);
 
   const stats = useMemo(() => {
     const by = new Map<string, Leader>();

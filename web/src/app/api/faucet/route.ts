@@ -28,6 +28,26 @@ export async function POST(req: Request) {
     return Response.json({ error: "You still have test dollars to spray" }, { status: 429 });
   recent.set(address, Date.now());
 
+  try {
+    // One treasury account: concurrent requests can collide on its sequence
+    // number, so retry with a fresh sequence a few times.
+    for (let i = 0; ; i++) {
+      try {
+        const hash = await send(address);
+        return Response.json({ hash, amount: AMOUNT_USD });
+      } catch (e) {
+        if (i >= 3) throw e;
+        await new Promise((r) => setTimeout(r, 400 + Math.random() * 900));
+      }
+    }
+  } catch (e) {
+    recent.delete(address);
+    console.error("faucet", e);
+    return Response.json({ error: "Faucet is busy, try again" }, { status: 502 });
+  }
+}
+
+async function send(address: string): Promise<string> {
   const kp = Keypair.fromSecret(process.env.TREASURY_SECRET!);
   const server = new rpc.Server(CONFIG.rpcUrl);
   const source = await server.getAccount(kp.publicKey());
@@ -48,14 +68,8 @@ export async function POST(req: Request) {
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(kp);
   const sent = await server.sendTransaction(prepared);
-  if (sent.status === "ERROR") {
-    recent.delete(address);
-    return Response.json({ error: "Faucet transaction failed" }, { status: 502 });
-  }
+  if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") throw new Error(`send ${sent.status}`);
   const done = await server.pollTransaction(sent.hash, { attempts: 20 });
-  if (done.status !== "SUCCESS") {
-    recent.delete(address);
-    return Response.json({ error: "Faucet transaction did not land" }, { status: 502 });
-  }
-  return Response.json({ hash: sent.hash, amount: AMOUNT_USD });
+  if (done.status !== "SUCCESS") throw new Error(`faucet tx ${done.status}`);
+  return sent.hash;
 }

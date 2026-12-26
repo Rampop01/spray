@@ -13,9 +13,14 @@
   --color-cream: #fff6e5;
 }
 
+html {
+  background: #1a0b2e;
+}
+
 body {
   background: radial-gradient(1200px 800px at 80% -10%, #4a1f7a 0%, transparent 60%),
     radial-gradient(900px 700px at -10% 110%, #5b1d3f 0%, transparent 55%), var(--color-ink);
+  background-attachment: fixed;
   color: var(--color-cream);
   font-family: var(--font-sans-i), system-ui, sans-serif;
 }
