@@ -233,9 +233,9 @@ export default function ScreenPage() {
             </ol>
           </div>
 
-          <div className="card mt-auto flex flex-col items-center p-6 text-center">
+          <div className="card mt-auto flex flex-col items-center p-5 text-center">
             <div className="rounded-2xl bg-cream p-4">
-              {url && <QRCodeSVG value={url} size={220} />}
+              {url && <QRCodeSVG value={url} size={180} />}
             </div>
             <p className="mt-4 font-display text-3xl font-extrabold">
               Scan to spray
@@ -243,7 +243,10 @@ export default function ScreenPage() {
             <p className="mt-1 text-sm opacity-70">
               No app. Face ID and you&apos;re in.
             </p>
-            <p className="mt-3 break-all text-xs opacity-50">
+            <p className="mt-3 text-xs uppercase tracking-[0.25em] opacity-50">
+              or open
+            </p>
+            <p className="mt-1 break-all font-mono text-lg font-semibold text-gold">
               {url.replace(/^https?:\/\//, "")}
             </p>
           </div>

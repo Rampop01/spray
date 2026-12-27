@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LiveTicker } from "@/components/LiveTicker";
+import { HeroCarousel } from "@/components/HeroCarousel";
 import { Note } from "@/components/Note";
 import { Ankara, NoteRain } from "@/components/Vibe";
 
@@ -40,10 +41,7 @@ export default function Home() {
 
         <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:pt-14">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-sm font-semibold text-gold">
-              🎉 Owambe, everywhere · Lagos → London → Houston
-            </p>
-            <h1 className="mt-6 font-display text-[3.4rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-[5.6rem]">
+            <h1 className="font-display text-[3.4rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl lg:text-[5.6rem]">
               Make it <span className="serif-i text-shine pr-2">rain</span>
               <br />
               at the owambe.
@@ -73,7 +71,7 @@ export default function Home() {
             </div>
           </div>
 
-          <HeroDevices />
+          <HeroCarousel />
         </div>
       </section>
 
@@ -296,85 +294,6 @@ export default function Home() {
         <span>Built on Stellar · USDC · passkeys</span>
       </footer>
     </main>
-  );
-}
-
-function HeroDevices() {
-  return (
-    <div className="relative mx-auto h-[540px] w-full max-w-[460px]">
-      {/* Big screen behind */}
-      <div className="absolute right-0 top-6 w-[330px] rotate-[4deg] rounded-2xl border border-cream/15 bg-ink/90 p-4 shadow-2xl">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-gold/80">
-          Wedding
-        </p>
-        <p className="font-display text-xl font-extrabold leading-tight">
-          Tolu &amp; Dayo
-        </p>
-        <p className="mt-6 text-[10px] uppercase tracking-[0.25em] text-cream/50">
-          Sprayed so far
-        </p>
-        <p className="font-display text-5xl font-extrabold text-gold">$2,480</p>
-        <div className="mt-3 space-y-1.5 text-xs">
-          <p className="w-fit rounded-lg bg-cream/10 px-2 py-1">
-            🇬🇧 <b>Aunty Bisi</b> sprayed <b className="text-gold">$20</b>
-          </p>
-          <p className="w-fit rounded-lg bg-cream/10 px-2 py-1">
-            🇳🇬 <b>Chioma</b> sprayed <b className="text-gold">$5</b>
-          </p>
-        </div>
-        <Note
-          value={10}
-          width={100}
-          className="absolute -right-6 top-24 rotate-[25deg] drop-shadow-xl"
-        />
-      </div>
-
-      {/* Phone in front */}
-      <div className="absolute bottom-0 left-0 w-[245px] -rotate-[5deg] rounded-[2.4rem] border-[6px] border-[#0d0619] bg-ink p-3 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)]">
-        <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-cream/20" />
-        <Ankara height={8} className="rounded" />
-        <p className="mt-3 text-[9px] uppercase tracking-[0.25em] text-gold/80">
-          Wedding · live
-        </p>
-        <p className="font-display text-base font-extrabold">Tolu &amp; Dayo</p>
-        <div className="mt-2 flex justify-between text-[10px]">
-          <span>🇺🇸 Uncle Femi</span>
-          <span>
-            Bundle <b className="text-gold">$38</b>
-          </span>
-        </div>
-        <div className="gele mt-2 grid h-40 place-items-center rounded-2xl border border-cream/10 bg-cream/5">
-          <Note value={20} width={180} className="wobble drop-shadow-2xl" />
-        </div>
-        <p className="mt-2 text-center text-[9px] uppercase tracking-[0.25em] text-cream/50">
-          Swipe up to spray
-        </p>
-        <div className="mt-2 grid grid-cols-4 gap-1">
-          {[1, 5, 10, 20].map((v) => (
-            <div
-              key={v}
-              className={
-                v === 20 ? "rounded-md ring-1 ring-gold" : "opacity-60"
-              }
-            >
-              <Note value={v} width={50} />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Notes flying off the phone */}
-      <Note
-        value={20}
-        width={120}
-        className="absolute -left-4 top-44 -rotate-12 opacity-95 drop-shadow-xl"
-      />
-      <Note
-        value={5}
-        width={90}
-        className="absolute left-10 top-6 rotate-12 opacity-75 drop-shadow-xl"
-      />
-    </div>
   );
 }
 

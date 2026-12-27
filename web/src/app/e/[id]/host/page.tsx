@@ -51,10 +51,17 @@ function Host() {
     }
   };
 
+  const [copied, setCopied] = useState(false);
+  const inviteText = `You're invited to spray at ${event?.title ?? "our celebration"}! 💸 Watch live and spray from anywhere, no app needed: ${guestUrl}`;
+  const copy = async () => {
+    await navigator.clipboard.writeText(guestUrl).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+  const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(inviteText)}`, "_blank");
   const share = async () => {
-    const text = `Spray at ${event?.title}! Watch live and spray from anywhere: ${guestUrl}`;
-    if (navigator.share) await navigator.share({ title: event?.title, text, url: guestUrl }).catch(() => {});
-    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    if (navigator.share) await navigator.share({ title: event?.title, text: inviteText, url: guestUrl }).catch(() => {});
+    else copy();
   };
 
   return (
@@ -87,12 +94,33 @@ function Host() {
       <section className="mt-6 grid gap-4 md:grid-cols-[auto_1fr]">
         <div className="card flex flex-col items-center p-5">
           <div className="rounded-xl bg-cream p-3">{origin && <QRCodeSVG value={guestUrl} size={150} />}</div>
-          <p className="mt-2 text-xs opacity-60">Guests scan to spray</p>
+          <p className="mt-2 text-xs opacity-60">Guests at the venue scan to spray</p>
         </div>
         <div className="card space-y-3 p-5">
-          <button className="btn btn-gold w-full" onClick={share}>
-            Share on WhatsApp
-          </button>
+          <div>
+            <p className="text-sm font-semibold">Invite link</p>
+            <p className="text-xs opacity-60">For guests who can&apos;t scan, and family watching from abroad.</p>
+          </div>
+          <div className="flex gap-2">
+            <input
+              readOnly
+              value={guestUrl.replace(/^https?:\/\//, "")}
+              onFocus={(e) => e.currentTarget.select()}
+              aria-label="Invite link"
+              className="field min-w-0 flex-1 font-mono text-sm"
+            />
+            <button className="btn btn-ghost shrink-0" onClick={copy}>
+              {copied ? "Copied ✓" : "Copy"}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <button className="btn btn-gold" onClick={whatsapp}>
+              Send on WhatsApp
+            </button>
+            <button className="btn btn-ghost" onClick={share}>
+              Share…
+            </button>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <Link className="btn btn-ghost" href={`/e/${id}/screen`} target="_blank">
               Open big screen
@@ -101,12 +129,6 @@ function Host() {
               Guest view
             </Link>
           </div>
-          <button
-            className="w-full text-xs opacity-60 underline"
-            onClick={() => navigator.clipboard.writeText(guestUrl)}
-          >
-            Copy guest link
-          </button>
         </div>
       </section>
 
