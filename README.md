@@ -18,7 +18,7 @@ At Nigerian and West African celebrations, guests "spray" cash on the celebrants
 | USDC (testnet SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 | Passkey wallet wasm hash | `97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e` |
 
-To try it, open [`/new`](https://spray-steel.vercel.app/new) to host a celebration. Then open the guest link (or scan the QR) on a phone, and open `/e/<id>/screen` on a laptop or TV as the big screen. On testnet, the guest page has a faucet button that gives you $50 of test USDC (or 500 test XLM at an XLM celebration).
+To try it, open [`/new`](https://spray-steel.vercel.app/new) to host a celebration. Then open the guest link (or scan the QR) on a phone, and open `/e/<id>/screen` on a laptop or TV as the big screen. On testnet, the guest page has a faucet button that gives you $50 of test USDC (or 500 test XLM at an XLM celebration), and an **Add money** button that tops up through a Stellar anchor.
 
 ## How it works
 
@@ -60,16 +60,20 @@ All of the above is covered by unit tests (`cargo test`). They include replay, w
 
 The relayer (`web/src/app/api/send`) only sponsors transactions that create a wallet from the known wasm hash, call the Spray contract, or make a USDC or XLM `transfer` from a smart wallet. It refuses fee bumps, transactions with more than one operation, and oversized XDR.
 
-### Cash out to bank (Stellar anchors)
+### Add money and cash out (Stellar anchors)
 
-The host dashboard has **Cash out to bank**, built on Stellar's anchor standards:
+Money gets in and out through Stellar anchors, the network's bank and card on/off ramps. Both directions use the same passkey sign-in.
+
+**Add money (guests).** A guest taps **Add money**, signs in to the anchor with Face ID (SEP-45), and pays on the anchor's own page (SEP-24 deposit) in their own currency. The anchor sends USDC or XLM straight to the guest's passkey smart wallet, and the page follows the anchor's status until it shows **added to your wallet**. On mainnet, this is how family abroad would pay in pounds or dollars and spray the same notes. `node scripts/ui-addmoney.mjs <baseUrl> <eventId> <outDir>` runs it end to end in Chrome.
+
+**Cash out to bank (hosts).** The host dashboard has **Cash out to bank**:
 
 1. **SEP-45** (web auth for contract accounts): the host's passkey smart wallet signs the anchor's login challenge. That's one Face ID, with no G account.
 2. **SEP-24**: the anchor's own page opens in a popup and collects bank details.
 3. **Payment**: the wallet sends USDC or XLM to the anchor. The anchor's memo rides in a muxed (`M…`) address, which Stellar asset contracts accept since Protocol 23, so a smart wallet can pay it. Fees are sponsored by the relayer as usual.
 4. The dashboard follows the anchor's status until it shows **paid to your bank**.
 
-On testnet this uses SDF's reference anchor (`testanchor.stellar.org`). It simulates a bank payout in USD, with 1 to 10 per withdrawal. On mainnet the same flow points at a licensed anchor for naira, cedi or pounds. `node scripts/ui-cashout.mjs <baseUrl> <outDir> [XLM]` runs it end to end in Chrome.
+On testnet this uses SDF's reference anchor (`testanchor.stellar.org`). It simulates the bank side in USD, with 1 to 10 per deposit or withdrawal. On mainnet the same flow points at a licensed anchor for naira, cedi or pounds. `node scripts/ui-cashout.mjs <baseUrl> <outDir> [XLM]` runs it end to end in Chrome.
 
 ## Why Stellar
 

@@ -8,6 +8,7 @@ import confetti from "canvas-confetti";
 import { Note } from "@/components/Note";
 import { Ankara } from "@/components/Vibe";
 import { Onboard, friendly } from "@/components/Onboard";
+import { AddMoney } from "@/components/AddMoney";
 import { useCelebration } from "@/hooks/useCelebration";
 import { useWallet } from "@/hooks/useWallet";
 import {
@@ -50,6 +51,7 @@ export default function GuestPage() {
   const [bundleIdx, setBundleIdx] = useState(1);
   const bundle = cur.bundles[bundleIdx];
   const [picking, setPicking] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [left, setLeft] = useState<bigint | null>(null);
 
   const queue = useRef(new Map<number, number>());
@@ -117,9 +119,10 @@ export default function GuestPage() {
     if (balUsd !== null && balUsd - reserved.current < note) {
       setErr(
         balUsd < smallest
-          ? "Your wallet is empty. Top up to keep spraying."
+          ? "Your wallet is empty. Add money to keep spraying."
           : "Not enough in your wallet for that note.",
       );
+      setAdding(true);
       return;
     }
     swish();
@@ -327,7 +330,22 @@ export default function GuestPage() {
                     </button>
                   </>
                 )}
+              {" · "}
+              <button
+                className="underline"
+                onClick={() => setAdding((a) => !a)}
+              >
+                add money
+              </button>
             </p>
+            {adding && saved && (
+              <AddMoney
+                saved={saved}
+                cur={cur}
+                onDone={refresh}
+                onClose={() => setAdding(false)}
+              />
+            )}
             <button
               className="btn btn-gold mt-4 w-full"
               onClick={unlock}
@@ -419,13 +437,29 @@ export default function GuestPage() {
                 You sprayed{" "}
                 <b className="text-cream">{money(mine * 1e7, cur)}</b>
               </span>
-              <button
-                className="btn btn-ghost py-2 text-xs"
-                onClick={() => setPicking(true)}
-              >
-                Add to my bundle
-              </button>
+              <span className="flex gap-2">
+                <button
+                  className="btn btn-ghost py-2 text-xs"
+                  onClick={() => setAdding((a) => !a)}
+                >
+                  Add money
+                </button>
+                <button
+                  className="btn btn-ghost py-2 text-xs"
+                  onClick={() => setPicking(true)}
+                >
+                  Add to my bundle
+                </button>
+              </span>
             </div>
+            {adding && !picking && (
+              <AddMoney
+                saved={saved}
+                cur={cur}
+                onDone={refresh}
+                onClose={() => setAdding(false)}
+              />
+            )}
             {lastTx && (
               <a
                 className="mt-2 block text-xs text-gold/80 underline"

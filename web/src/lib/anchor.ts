@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Cash out to a bank through a Stellar anchor.
+ * Add money from a bank or card, and cash out to a bank, through a Stellar anchor.
  *
  *  - SEP-45: the host's passkey smart wallet signs the anchor's login challenge.
- *  - SEP-24: the anchor's own page collects bank details (opens in a popup).
+ *  - SEP-24: the anchor's own page collects payment or bank details (opens in a popup).
+ *    Deposits: the anchor pays USDC/XLM straight into the passkey wallet.
  *  - Payment: the wallet sends USDC/XLM to the anchor. The anchor's memo rides
  *    in a muxed (M…) address, which Stellar asset contracts accept since
  *    Protocol 23, so smart wallets can pay it.
@@ -20,7 +21,7 @@ import { connectWallet, getKit, relay, type Saved } from "./wallet";
 export const ANCHOR = {
   home: process.env.NEXT_PUBLIC_ANCHOR_DOMAIN ?? "testanchor.stellar.org",
   name: process.env.NEXT_PUBLIC_ANCHOR_NAME ?? "Stellar test anchor",
-  /** The test anchor allows 1 to 10 per withdrawal. */
+  /** The test anchor allows 1 to 10 per deposit or withdrawal. */
   min: 1,
   max: 10,
 };
@@ -40,6 +41,7 @@ export type AnchorTx = {
   more_info_url?: string;
   message?: string;
   stellar_transaction_id?: string;
+  to?: string;
 };
 
 /** SEP-45 sends a XDR var-array of auth entries: a u32 count, then the entries. */
@@ -150,13 +152,48 @@ export async function startCashOut(
   return { id: j.id as string, url: j.url as string };
 }
 
-export async function getCashOut(token: string, id: string): Promise<AnchorTx> {
+/** Start a deposit: the guest pays the anchor (bank or card), the anchor pays the wallet. */
+export async function startDeposit(
+  token: string,
+  s: Saved,
+  cur: Currency,
+  amount: number,
+) {
+  const r = await fetch(`${BASE}/sep24/transactions/deposit/interactive`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      asset_code: cur.code === "XLM" ? "native" : "USDC",
+      account: s.contractId,
+      amount: String(amount),
+      lang: "en",
+    }),
+  });
+  const j = await r.json();
+  if (!j.url) throw new Error(j.error ?? "Could not start adding money");
+  return { id: j.id as string, url: j.url as string };
+}
+
+export async function getAnchorTx(token: string, id: string): Promise<AnchorTx> {
   const r = await fetch(`${BASE}/sep24/transaction?id=${id}`, {
     headers: { authorization: `Bearer ${token}` },
   });
   const j = await r.json();
-  if (!j.transaction) throw new Error(j.error ?? "Could not read the cash-out");
+  if (!j.transaction)
+    throw new Error(j.error ?? "Could not read the bank partner's status");
   return j.transaction;
+}
+export const getCashOut = getAnchorTx;
+
+/** The anchor's own error, in words a guest understands. */
+export function anchorError(t: AnchorTx, cur: Currency): string {
+  const m = t.message ?? "";
+  if (/Error\(Contract, #10\)/.test(m))
+    return `${ANCHOR.name} has run out of ${cur.code} to send right now. Please try again later.`;
+  return m || "The bank partner could not finish this.";
 }
 
 /** Send the money to the anchor (one Face ID). The memo travels in a muxed address. */
