@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -100,7 +101,7 @@ export default function ScreenPage() {
   useEffect(() => setUrl(`${window.location.origin}/e/${id}`), [id]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden gele">
+    <main className="relative min-h-screen w-full overflow-x-hidden gele proj:h-screen proj:overflow-hidden">
       <div className="absolute inset-x-0 top-0 z-30">
         <Ankara height={12} />
       </div>
@@ -110,20 +111,20 @@ export default function ScreenPage() {
       {hype && (
         <div
           key={hype.key}
-          className="pointer-events-none absolute inset-0 z-40 grid place-items-center bg-[radial-gradient(ellipse_at_center,rgba(26,11,46,0.85)_0%,rgba(26,11,46,0.55)_35%,transparent_65%)]"
+          className="pointer-events-none fixed inset-0 z-40 grid place-items-center px-4 bg-[radial-gradient(ellipse_at_center,rgba(26,11,46,0.85)_0%,rgba(26,11,46,0.55)_35%,transparent_65%)]"
         >
           <div className="hype text-center">
-            <p className="font-display text-[8rem] font-extrabold leading-none text-shine drop-shadow-[0_10px_40px_rgba(0,0,0,0.6)]">
+            <p className="font-display text-6xl font-extrabold leading-none text-shine proj:text-[8rem] drop-shadow-[0_10px_40px_rgba(0,0,0,0.6)]">
               {hype.line}
             </p>
-            <p className="mt-4 text-4xl font-bold drop-shadow-lg">
+            <p className="mt-4 text-2xl font-bold drop-shadow-lg proj:text-4xl">
               {flag(hype.s.origin)} {hype.s.name} sprayed{" "}
               <span className="text-gold">{usd(hype.s.amount)}</span>
             </p>
           </div>
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 z-20">
+      <div className="pointer-events-none fixed inset-0 z-20">
         {drops.map((d) => (
           <div
             key={d.key}
@@ -147,22 +148,39 @@ export default function ScreenPage() {
         ))}
       </div>
 
-      <div className="relative z-10 grid h-full grid-cols-[1fr_380px] gap-8 px-10 pb-12 pt-14">
+      <div className="relative z-10 grid gap-8 px-5 pb-16 pt-10 lg:grid-cols-[1fr_360px] proj:h-full proj:grid-cols-[1fr_380px] proj:px-10 proj:pb-12 proj:pt-14">
         <section className="flex min-h-0 flex-col">
-          <p className="text-xl uppercase tracking-[0.35em] text-gold/80">
+          <nav className="mb-4 flex items-center gap-3 text-sm">
+            <Link
+              href="/"
+              className="rounded-full border border-cream/15 bg-ink/60 px-3 py-1.5 opacity-70 backdrop-blur transition hover:opacity-100"
+            >
+              ←{" "}
+              <b className="font-display">
+                spray<span className="text-gold">.</span>
+              </b>
+            </Link>
+            <Link
+              href={`/e/${id}`}
+              className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 font-semibold text-gold opacity-80 transition hover:opacity-100"
+            >
+              Join &amp; spray →
+            </Link>
+          </nav>
+          <p className="text-base uppercase tracking-[0.35em] text-gold/80 proj:text-xl">
             {event?.kind}
           </p>
-          <h1 className="font-display text-6xl font-extrabold leading-[1.02] xl:text-7xl">
+          <h1 className="font-display text-4xl font-extrabold leading-[1.02] sm:text-5xl proj:text-6xl xl:proj:text-7xl">
             {event?.title ?? " "}
           </h1>
 
-          <div className="mt-6 flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden pb-6">
+          <div className="mt-6 flex min-h-0 flex-col justify-end gap-3 overflow-hidden pb-6 proj:flex-1">
             {board.map(({ key, s }) => (
               <div
                 key={key}
-                className="card flex w-fit items-center gap-3 px-5 py-3 text-2xl pop"
+                className="card flex w-fit items-center gap-3 px-4 py-2.5 text-lg pop proj:px-5 proj:py-3 proj:text-2xl"
               >
-                <span className="text-3xl">{flag(s.origin)}</span>
+                <span className="text-2xl proj:text-3xl">{flag(s.origin)}</span>
                 <b>{s.name}</b>
                 <span className="opacity-70">sprayed</span>
                 <b className="text-gold">{usd(s.amount)}</b>
@@ -175,11 +193,11 @@ export default function ScreenPage() {
             </p>
             <p
               key={glow}
-              className="font-display text-[9rem] font-extrabold leading-none text-gold glow tabular-nums"
+              className="font-display text-7xl font-extrabold leading-none text-gold glow tabular-nums sm:text-8xl proj:text-[9rem]"
             >
               {usd(shown)}
             </p>
-            <p className="mt-3 text-2xl opacity-80">
+            <p className="mt-3 text-lg opacity-80 proj:text-2xl">
               {sprayers} {sprayers === 1 ? "guest" : "guests"}
               {countries.length > 0 && (
                 <>

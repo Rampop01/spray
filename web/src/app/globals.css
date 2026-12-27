@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Big-screen layout: a wide AND tall display (projector, TV, desktop). */
+@custom-variant proj (@media (min-width: 1024px) and (min-height: 760px));
+
 @theme inline {
   --font-sans: var(--font-sans-i);
   --font-display: var(--font-bric);

@@ -8,9 +8,18 @@ import { connectWallet, createWallet, loadSaved } from "@/lib/wallet";
 export function Onboard({
   cta = "Continue with Face ID",
   onDone,
+  nameLabel = "Your name on the big screen",
+  namePlaceholder = "e.g. Aunty Bisi",
+  originLabel = "Spraying from",
+  blocked = false,
 }: {
   cta?: string;
   onDone?: () => void;
+  nameLabel?: string;
+  namePlaceholder?: string;
+  originLabel?: string;
+  /** Keep the buttons disabled (e.g. until the rest of a form is filled). */
+  blocked?: boolean;
 }) {
   const [name, setName] = useState("");
   const [origin, setOrigin] = useState("NG");
@@ -36,19 +45,17 @@ export function Onboard({
   return (
     <div className="card p-5 space-y-4 pop">
       <div>
-        <label className="text-sm opacity-70">
-          Your name on the big screen
-        </label>
+        <label className="text-sm opacity-70">{nameLabel}</label>
         <input
           className="field mt-1"
-          placeholder="e.g. Aunty Bisi"
+          placeholder={namePlaceholder}
           maxLength={32}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
       </div>
       <div>
-        <label className="text-sm opacity-70">Spraying from</label>
+        <label className="text-sm opacity-70">{originLabel}</label>
         <select
           className="field mt-1"
           value={origin}
@@ -63,14 +70,14 @@ export function Onboard({
       </div>
       <button
         className="btn btn-gold w-full"
-        disabled={!name.trim() || !!busy}
+        disabled={blocked || !name.trim() || !!busy}
         onClick={() => go("create")}
       >
         {busy === "create" ? "Setting up your wallet…" : cta}
       </button>
       <button
         className="w-full text-sm opacity-70 underline underline-offset-4"
-        disabled={!!busy}
+        disabled={blocked || !!busy}
         onClick={() => go("connect")}
       >
         {busy === "connect" ? "Unlocking…" : "I already have a Spray wallet"}

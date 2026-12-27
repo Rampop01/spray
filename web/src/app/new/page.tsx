@@ -5,9 +5,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Onboard, friendly } from "@/components/Onboard";
 import { useWallet } from "@/hooks/useWallet";
-import { openCelebration } from "@/lib/wallet";
+import { loadSaved, openCelebration, type Saved } from "@/lib/wallet";
 
-const KINDS = ["Wedding", "Birthday", "Naming ceremony", "Graduation", "Celebration of life", "House warming", "Party"];
+const KINDS = [
+  "Wedding",
+  "Birthday",
+  "Naming ceremony",
+  "Graduation",
+  "Celebration of life",
+  "House warming",
+  "Party",
+];
 
 export default function NewCelebration() {
   const router = useRouter();
@@ -18,12 +26,19 @@ export default function NewCelebration() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  const create = async () => {
-    if (!saved) return;
+  const hasTitle = !!title.trim();
+
+  const create = async (wallet: Saved | null) => {
+    if (!wallet || !hasTitle) return;
     setBusy(true);
     setErr("");
     try {
-      const { result } = await openCelebration(saved, title.trim(), kind, stream.trim());
+      const { result } = await openCelebration(
+        wallet,
+        title.trim(),
+        kind,
+        stream.trim(),
+      );
       router.push(`/e/${result}/host?new=1`);
     } catch (e) {
       setErr(friendly(e));
@@ -36,57 +51,106 @@ export default function NewCelebration() {
       <Link href="/" className="font-display text-xl font-extrabold">
         spray<span className="text-gold">.</span>
       </Link>
-      <h1 className="mt-6 font-display text-4xl font-extrabold leading-tight">Open your celebration</h1>
+      <h1 className="mt-6 font-display text-4xl font-extrabold leading-tight">
+        Open your celebration
+      </h1>
       <p className="mt-2 opacity-70">
-        Guests spray into your own wallet. You get every note the moment it lands, in dollars.
+        Guests spray into your own wallet. You get every note the moment it
+        lands, in dollars.
       </p>
 
-      {ready && !saved && (
-        <div className="mt-6">
-          <p className="mb-3 text-sm opacity-70">First, your wallet. This is where the money lands.</p>
-          <Onboard cta="Create my wallet with Face ID" />
+      <p className="mt-6 mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-gold/80">
+        1 · The celebration
+      </p>
+      <div className="card space-y-4 p-5">
+        <div>
+          <label htmlFor="title" className="text-sm opacity-70">
+            Event name
+          </label>
+          <input
+            id="title"
+            className="field mt-1"
+            placeholder="Tolu & Dayo's Wedding"
+            maxLength={80}
+            value={title}
+            autoFocus
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <p className="mt-1 text-xs opacity-50">
+            Shown on the big screen and on every guest&apos;s phone.
+          </p>
         </div>
-      )}
+        <div>
+          <label htmlFor="kind" className="text-sm opacity-70">
+            What are we celebrating?
+          </label>
+          <select
+            id="kind"
+            className="field mt-1"
+            value={kind}
+            onChange={(e) => setKind(e.target.value)}
+          >
+            {KINDS.map((k) => (
+              <option key={k} className="text-black">
+                {k}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="stream" className="text-sm opacity-70">
+            YouTube livestream link (optional)
+          </label>
+          <input
+            id="stream"
+            className="field mt-1"
+            placeholder="https://youtube.com/live/…"
+            maxLength={200}
+            value={stream}
+            onChange={(e) => setStream(e.target.value)}
+          />
+          <p className="mt-1 text-xs opacity-50">
+            Family abroad watch here and spray in real time. You can add it
+            later.
+          </p>
+        </div>
+      </div>
 
-      {saved && (
-        <div className="card mt-6 space-y-4 p-5 pop">
-          <div>
-            <label className="text-sm opacity-70">Name of the celebration</label>
-            <input
-              className="field mt-1"
-              placeholder="Tolu & Dayo's Wedding"
-              maxLength={80}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="text-sm opacity-70">What are we celebrating?</label>
-            <select className="field mt-1" value={kind} onChange={(e) => setKind(e.target.value)}>
-              {KINDS.map((k) => (
-                <option key={k} className="text-black">
-                  {k}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="text-sm opacity-70">YouTube livestream link (optional)</label>
-            <input
-              className="field mt-1"
-              placeholder="https://youtube.com/live/…"
-              maxLength={200}
-              value={stream}
-              onChange={(e) => setStream(e.target.value)}
-            />
-            <p className="mt-1 text-xs opacity-50">Family abroad watch here and spray in real time. You can add it later.</p>
-          </div>
-          <button className="btn btn-gold w-full" disabled={!title.trim() || busy} onClick={create}>
+      <p className="mt-6 mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-gold/80">
+        2 · Your wallet
+      </p>
+      {!ready ? null : saved ? (
+        <div className="card space-y-3 p-5">
+          <p className="text-sm opacity-70">
+            Signed in as <b className="opacity-100">{saved.name}</b>. The money
+            lands in this wallet.
+          </p>
+          <button
+            className="btn btn-gold w-full"
+            disabled={!hasTitle || busy}
+            onClick={() => create(saved)}
+          >
             {busy ? "Opening on Stellar…" : "Open celebration"}
           </button>
-          {err && <p className="text-sm text-coral">{err}</p>}
         </div>
+      ) : busy ? (
+        <div className="card p-5 text-center pop">
+          Wallet ready. Opening your celebration on Stellar…
+        </div>
+      ) : (
+        <Onboard
+          cta="Create wallet & open celebration"
+          nameLabel="Your name (the host)"
+          namePlaceholder="e.g. Tolu Adebayo"
+          originLabel="Where you are"
+          blocked={!hasTitle}
+          onDone={() => create(loadSaved())}
+        />
       )}
+      {!hasTitle && (
+        <p className="mt-2 text-xs opacity-50">Add the event name first.</p>
+      )}
+      {err && <p className="mt-3 text-sm text-coral">{err}</p>}
     </main>
   );
 }
