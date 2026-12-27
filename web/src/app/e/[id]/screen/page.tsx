@@ -29,6 +29,12 @@ export default function ScreenPage() {
   const id = Number(useParams<{ id: string }>().id);
   const [drops, setDrops] = useState<Drop[]>([]);
   const [url, setUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+  const copyUrl = () => {
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
   const [glow, setGlow] = useState(0);
   const [hype, setHype] = useState<{
     key: number;
@@ -101,7 +107,7 @@ export default function ScreenPage() {
   useEffect(() => setUrl(`${window.location.origin}/e/${id}`), [id]);
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden gele proj:h-screen proj:overflow-hidden">
+    <main className="relative flex min-h-screen w-full flex-col overflow-x-hidden gele">
       <div className="absolute inset-x-0 top-0 z-30">
         <Ankara height={12} />
       </div>
@@ -148,17 +154,14 @@ export default function ScreenPage() {
         ))}
       </div>
 
-      <div className="relative z-10 grid gap-8 px-5 pb-16 pt-10 lg:grid-cols-[1fr_360px] proj:h-full proj:grid-cols-[1fr_380px] proj:px-10 proj:pb-12 proj:pt-14">
+      <div className="relative z-10 grid flex-1 gap-8 px-5 pb-16 pt-10 lg:grid-cols-[1fr_360px] proj:grid-cols-[1fr_380px] proj:px-10 proj:pb-12 proj:pt-14">
         <section className="flex min-h-0 flex-col">
           <nav className="mb-4 flex items-center gap-3 text-sm">
             <Link
               href="/"
               className="rounded-full border border-cream/15 bg-ink/60 px-3 py-1.5 opacity-70 backdrop-blur transition hover:opacity-100"
             >
-              ←{" "}
-              <b className="font-display">
-                spray<span className="text-gold">.</span>
-              </b>
+              ← Back
             </Link>
             <Link
               href={`/e/${id}`}
@@ -174,7 +177,7 @@ export default function ScreenPage() {
             {event?.title ?? " "}
           </h1>
 
-          <div className="mt-6 flex min-h-0 flex-col justify-end gap-3 overflow-hidden pb-6 proj:flex-1">
+          <div className="mt-6 flex flex-1 flex-col justify-end gap-3 pb-6">
             {board.map(({ key, s }) => (
               <div
                 key={key}
@@ -264,9 +267,18 @@ export default function ScreenPage() {
             <p className="mt-3 text-xs uppercase tracking-[0.25em] opacity-50">
               or open
             </p>
-            <p className="mt-1 break-all font-mono text-lg font-semibold text-gold">
-              {url.replace(/^https?:\/\//, "")}
-            </p>
+            <button
+              onClick={copyUrl}
+              title="Copy invite link"
+              className="mt-1 inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-1 font-mono text-lg font-semibold text-gold transition hover:bg-gold/10"
+            >
+              <span className="break-all">
+                {url.replace(/^https?:\/\//, "")}
+              </span>
+              <span className="shrink-0 rounded-md border border-gold/40 px-2 py-0.5 font-sans text-xs">
+                {copied ? "Copied ✓" : "Copy"}
+              </span>
+            </button>
           </div>
         </aside>
       </div>
