@@ -1,7 +1,7 @@
 "use client";
 
 import { useCelebration } from "@/hooks/useCelebration";
-import { CONFIG, flag, usd } from "@/lib/config";
+import { CONFIG, currencyOf, flag, money } from "@/lib/config";
 import { Marquee } from "./Vibe";
 
 /** Real sprays from the demo celebration, straight from Stellar. Hidden if there are none. */
@@ -17,13 +17,16 @@ export function LiveTicker({ eventId }: { eventId: number }) {
         <div className="min-w-0 flex-1">
           <Marquee speed={Math.max(25, recent.length * 4)}>
             <span className="whitespace-nowrap text-sm opacity-70">
-              <b className="text-cream">{event.title}</b> · {usd(total)} sprayed
+              <b className="text-cream">{event.title}</b> ·{" "}
+              {money(total, currencyOf(event.token))} sprayed
             </span>
             {recent.slice(0, 16).map((s) => (
               <span key={s.key} className="whitespace-nowrap text-sm">
                 {flag(s.origin)} <b>{s.name}</b>{" "}
                 <span className="opacity-60">sprayed</span>{" "}
-                <b className="text-gold">{usd(s.amount)}</b>
+                <b className="text-gold">
+                  {money(s.amount, currencyOf(event?.token))}
+                </b>
               </span>
             ))}
           </Marquee>

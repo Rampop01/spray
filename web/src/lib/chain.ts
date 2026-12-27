@@ -62,10 +62,14 @@ export async function getEvent(id: number): Promise<SprayEvent | null> {
   }
 }
 
-export async function getUsdcBalance(addr: string): Promise<bigint> {
+/** A wallet's balance of a Stellar asset contract (USDC by default). */
+export async function getBalance(
+  addr: string,
+  tokenId: string = CONFIG.usdcId,
+): Promise<bigint> {
   const key = xdr.LedgerKey.contractData(
     new xdr.LedgerKeyContractData({
-      contract: new Address(CONFIG.usdcId).toScAddress(),
+      contract: new Address(tokenId).toScAddress(),
       key: xdr.ScVal.scvVec([
         nativeToScVal("Balance", { type: "symbol" }),
         new Address(addr).toScVal(),
@@ -78,6 +82,10 @@ export async function getUsdcBalance(addr: string): Promise<bigint> {
   if (!entry) return 0n;
   const v = scValToNative(entry.val.contractData().val());
   return BigInt(v.amount ?? 0);
+}
+
+export function getUsdcBalance(addr: string): Promise<bigint> {
+  return getBalance(addr, CONFIG.usdcId);
 }
 
 const SPRAYED = nativeToScVal("sprayed", { type: "symbol" }).toXDR("base64");
@@ -173,17 +181,24 @@ export function watchSprays(
   };
 }
 
-let usdcP: Promise<contract.Client> | null = null;
+const tokenClients = new Map<string, Promise<contract.Client>>();
 
 /** What is left of a guest's spraying budget (the token allowance to Spray). */
-export async function getBudgetLeft(guest: string): Promise<bigint> {
-  usdcP ??= contract.Client.from({
-    contractId: CONFIG.usdcId,
-    networkPassphrase: CONFIG.passphrase,
-    rpcUrl: CONFIG.rpcUrl,
-    publicKey: CONFIG.simSource,
-  });
-  const c = (await usdcP) as unknown as {
+export async function getBudgetLeft(
+  guest: string,
+  tokenId: string = CONFIG.usdcId,
+): Promise<bigint> {
+  let cp = tokenClients.get(tokenId);
+  if (!cp) {
+    cp = contract.Client.from({
+      contractId: tokenId,
+      networkPassphrase: CONFIG.passphrase,
+      rpcUrl: CONFIG.rpcUrl,
+      publicKey: CONFIG.simSource,
+    });
+    tokenClients.set(tokenId, cp);
+  }
+  const c = (await cp) as unknown as {
     allowance: (a: {
       from: string;
       spender: string;

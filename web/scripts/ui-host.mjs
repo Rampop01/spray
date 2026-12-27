@@ -16,6 +16,7 @@ const log = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s  ${s}`
 await p.goto(`${base}/new`);
 await p.getByPlaceholder("Tolu & Dayo's Wedding").fill("Tolu & Dayo's Wedding");
 await p.getByPlaceholder("e.g. Tolu Adebayo").fill("Tolu");
+if (process.env.CURRENCY === "XLM") await p.getByRole("radio", { name: /Lumens/ }).click();
 await p.screenshot({ path: `${out}/ui-new.png`, fullPage: true });
 await p.getByRole("button", { name: /Create wallet & open celebration/ }).click();
 log("one tap: wallet + celebration");

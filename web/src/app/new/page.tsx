@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Onboard, friendly } from "@/components/Onboard";
 import { useWallet } from "@/hooks/useWallet";
+import { Note } from "@/components/Note";
+import { CURRENCIES, type CurrencyCode, noteLabel } from "@/lib/config";
 import { loadSaved, openCelebration, type Saved } from "@/lib/wallet";
 
 const KINDS = [
@@ -23,6 +25,7 @@ export default function NewCelebration() {
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState(KINDS[0]);
   const [stream, setStream] = useState("");
+  const [currency, setCurrency] = useState<CurrencyCode>("USDC");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -38,6 +41,7 @@ export default function NewCelebration() {
         title.trim(),
         kind,
         stream.trim(),
+        currency,
       );
       router.push(`/e/${result}/host?new=1`);
     } catch (e) {
@@ -64,7 +68,7 @@ export default function NewCelebration() {
       </h1>
       <p className="mt-2 opacity-70">
         Guests spray into your own wallet. You get every note the moment it
-        lands, in dollars.
+        lands, in dollars or lumens.
       </p>
 
       <div className="mt-6 grid items-start gap-6 md:mt-10 md:grid-cols-2">
@@ -106,6 +110,41 @@ export default function NewCelebration() {
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <p className="text-sm opacity-70">Guests spray in</p>
+              <div
+                className="mt-1 grid grid-cols-2 gap-2"
+                role="radiogroup"
+                aria-label="Currency"
+              >
+                {(["USDC", "XLM"] as const).map((code) => {
+                  const c = CURRENCIES[code];
+                  const on = currency === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setCurrency(code)}
+                      className={`flex flex-col items-center gap-2 rounded-2xl border p-3 text-left transition ${
+                        on
+                          ? "border-gold bg-gold/10"
+                          : "border-cream/15 opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <Note value={c.notes[3]} currency={code} width={110} />
+                      <span className="text-center text-sm font-semibold">
+                        {code === "USDC" ? "Dollars (USDC)" : "Lumens (XLM)"}
+                        <span className="block text-xs font-normal opacity-60">
+                          {c.notes.map((n) => noteLabel(n, c)).join(" · ")}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div>
               <label htmlFor="stream" className="text-sm opacity-70">

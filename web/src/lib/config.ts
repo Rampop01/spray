@@ -4,14 +4,81 @@ export const CONFIG = {
   passphrase: process.env.NEXT_PUBLIC_NETWORK_PASSPHRASE!,
   sprayId: process.env.NEXT_PUBLIC_SPRAY_ID!,
   usdcId: process.env.NEXT_PUBLIC_USDC_ID!,
+  xlmId:
+    process.env.NEXT_PUBLIC_XLM_ID ??
+    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   walletWasmHash: process.env.NEXT_PUBLIC_WALLET_WASM_HASH!,
   simSource: process.env.NEXT_PUBLIC_SIM_SOURCE!,
 };
 
-/** USDC on Stellar has 7 decimals. */
+/** USDC and XLM on Stellar both have 7 decimals. */
 export const UNIT = 10_000_000n;
 
-export const NOTES = [1, 5, 10, 20] as const;
+export type CurrencyCode = "USDC" | "XLM";
+
+export type Currency = {
+  code: CurrencyCode;
+  id: string;
+  label: string;
+  /** Note denominations, smallest first. Index 0..3 picks the note colour. */
+  notes: readonly number[];
+  /** "How much are you bringing tonight?" presets. */
+  bundles: readonly number[];
+  /** What the testnet faucet hands out. */
+  faucet: number;
+};
+
+export const CURRENCIES: Record<CurrencyCode, Currency> = {
+  USDC: {
+    code: "USDC",
+    id: CONFIG.usdcId,
+    label: "US dollars (USDC)",
+    notes: [1, 5, 10, 20],
+    bundles: [10, 20, 50, 100],
+    faucet: 50,
+  },
+  XLM: {
+    code: "XLM",
+    id: CONFIG.xlmId,
+    label: "Stellar lumens (XLM)",
+    notes: [10, 50, 100, 200],
+    bundles: [100, 250, 500, 1000],
+    faucet: 500,
+  },
+};
+
+/** Which currency a celebration uses, from its token contract. */
+export function currencyOf(token?: string | null): Currency {
+  return token === CONFIG.xlmId ? CURRENCIES.XLM : CURRENCIES.USDC;
+}
+
+/** Kept for the USDC-only call sites. */
+export const NOTES = CURRENCIES.USDC.notes;
+
+/** "$20" for USDC, "200 XLM" for lumens. Amounts are in 7-decimal units. */
+export function money(
+  units: bigint | number,
+  cur: Currency | CurrencyCode = "USDC",
+  digits = 0,
+) {
+  const c = typeof cur === "string" ? CURRENCIES[cur] : cur;
+  if (c.code === "USDC") return usd(units, digits);
+  const n = Number(units) / 1e7;
+  const s = n.toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits === 0 && n % 1 !== 0 ? 2 : digits,
+  });
+  return `${s} XLM`;
+}
+
+/** A note's face value as text: "$20" or "200 XLM". */
+export function noteLabel(
+  value: number,
+  cur: Currency | CurrencyCode = "USDC",
+) {
+  const c = typeof cur === "string" ? CURRENCIES[cur] : cur;
+  return c.code === "USDC" ? `$${value}` : `${value} XLM`;
+}
 
 export function explorerTx(hash: string) {
   return `https://stellar.expert/explorer/${CONFIG.network}/tx/${hash}`;
@@ -33,7 +100,9 @@ export function usd(stroops: bigint | number, digits = 0) {
 
 export function flag(cc: string) {
   if (!/^[A-Z]{2}$/.test(cc)) return "🌍";
-  return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+  return String.fromCodePoint(
+    ...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65),
+  );
 }
 
 export const COUNTRIES: [string, string][] = [

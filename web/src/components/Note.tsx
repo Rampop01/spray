@@ -1,3 +1,5 @@
+import { CURRENCIES, type CurrencyCode } from "@/lib/config";
+
 /**
  * Spray's own note design. Deliberately not a copy of any real banknote:
  * a gele-pattern ticket with the value, in one colour per denomination.
@@ -13,13 +15,18 @@ export function Note({
   value,
   width = 180,
   className = "",
+  currency = "USDC",
 }: {
   value: number;
   width?: number;
   className?: string;
+  currency?: CurrencyCode;
 }) {
-  const s = STYLES[value] ?? STYLES[1];
-  const id = `n${value}`;
+  // Colour by tier, so 200 XLM gets the same gold as $20.
+  const tier = Math.max(0, CURRENCIES[currency].notes.indexOf(value));
+  const s = STYLES[[1, 5, 10, 20][tier]] ?? STYLES[1];
+  const xlm = currency === "XLM";
+  const id = `n${currency}${value}`;
   return (
     <svg
       viewBox="0 0 200 100"
@@ -27,7 +34,7 @@ export function Note({
       height={width / 2}
       className={className}
       role="img"
-      aria-label={`$${value} spray note`}
+      aria-label={xlm ? `${value} XLM spray note` : `$${value} spray note`}
     >
       <defs>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
@@ -60,17 +67,45 @@ export function Note({
         strokeDasharray="4 3"
       />
       <circle cx="150" cy="50" r="30" fill="rgba(255,255,255,0.22)" />
-      <text
-        x="150"
-        y="61"
-        textAnchor="middle"
-        fontSize="32"
-        fontWeight="800"
-        fill={s.ink}
-        fontFamily="system-ui"
-      >
-        ${value}
-      </text>
+      {xlm ? (
+        <>
+          <text
+            x="150"
+            y={value >= 100 ? 55 : 57}
+            textAnchor="middle"
+            fontSize={value >= 100 ? 25 : 30}
+            fontWeight="800"
+            fill={s.ink}
+            fontFamily="system-ui"
+          >
+            {value}
+          </text>
+          <text
+            x="150"
+            y="71"
+            textAnchor="middle"
+            fontSize="10"
+            fontWeight="800"
+            letterSpacing="2"
+            fill={s.ink}
+            fontFamily="system-ui"
+          >
+            XLM
+          </text>
+        </>
+      ) : (
+        <text
+          x="150"
+          y="61"
+          textAnchor="middle"
+          fontSize="32"
+          fontWeight="800"
+          fill={s.ink}
+          fontFamily="system-ui"
+        >
+          ${value}
+        </text>
+      )}
       <text
         x="20"
         y="34"
@@ -103,7 +138,7 @@ export function Note({
         fillOpacity="0.75"
         fontFamily="system-ui"
       >
-        ON STELLAR · USDC
+        ON STELLAR · {currency}
       </text>
     </svg>
   );

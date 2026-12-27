@@ -7,7 +7,14 @@ import { Suspense, useEffect, useState } from "react";
 import { friendly } from "@/components/Onboard";
 import { useCelebration } from "@/hooks/useCelebration";
 import { useWallet } from "@/hooks/useWallet";
-import { CONFIG, explorerContract, explorerTx, flag, usd } from "@/lib/config";
+import {
+  CONFIG,
+  currencyOf,
+  explorerContract,
+  explorerTx,
+  flag,
+  money,
+} from "@/lib/config";
 import { closeCelebration, setStream, withdraw } from "@/lib/wallet";
 
 export default function HostPage() {
@@ -23,7 +30,8 @@ function Host() {
   const isNew = useSearchParams().get("new") === "1";
   const { event, total, sprayers, leaders, recent, countries } =
     useCelebration(id);
-  const { saved, balance, refresh } = useWallet();
+  const cur = currencyOf(event?.token);
+  const { saved, balance, refresh } = useWallet(cur.id);
   const [origin, setOrigin] = useState("");
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{
@@ -117,7 +125,7 @@ function Host() {
         <div className="text-right">
           <p className="text-sm opacity-60">Sprayed</p>
           <p className="font-display text-5xl font-extrabold text-gold">
-            {usd(total)}
+            {money(total, cur)}
           </p>
         </div>
       </section>
@@ -178,7 +186,7 @@ function Host() {
           <div className="card space-y-3 p-5">
             <h2 className="font-display text-xl font-bold">Your wallet</h2>
             <p className="font-display text-3xl font-extrabold">
-              {balance === null ? "…" : usd(balance, 2)}
+              {balance === null ? "…" : money(balance, cur, 2)}
             </p>
             <p className="text-xs opacity-60">
               Every spray lands here directly, minus a 1% Spray fee. Send it to
@@ -193,7 +201,7 @@ function Host() {
             />
             <input
               className="field"
-              placeholder="Amount in USD"
+              placeholder={`Amount in ${cur.code === "USDC" ? "USD" : "XLM"}`}
               inputMode="decimal"
               value={amt}
               onChange={(e) => setAmt(e.target.value)}
@@ -204,7 +212,7 @@ function Host() {
               onClick={() =>
                 run(
                   "withdraw",
-                  () => withdraw(saved!, to, Number(amt)),
+                  () => withdraw(saved!, to, Number(amt), cur.id),
                   "Sent.",
                 )
               }
@@ -282,7 +290,7 @@ function Host() {
                 <span>
                   {i + 1}. {flag(l.origin)} {l.name}
                 </span>
-                <b className="text-gold">{usd(l.total)}</b>
+                <b className="text-gold">{money(l.total, cur)}</b>
               </li>
             ))}
             {!leaders.length && <li className="opacity-50">No sprays yet.</li>}
@@ -296,7 +304,7 @@ function Host() {
             {recent.map((s) => (
               <li key={s.key} className="flex justify-between gap-2">
                 <span className="truncate">
-                  {flag(s.origin)} {s.name} · {usd(s.amount)}
+                  {flag(s.origin)} {s.name} · {money(s.amount, cur)}
                 </span>
                 <a
                   className="shrink-0 text-gold/80 underline"

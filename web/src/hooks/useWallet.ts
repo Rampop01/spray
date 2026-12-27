@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getUsdcBalance } from "@/lib/chain";
+import { getBalance } from "@/lib/chain";
+import { CONFIG } from "@/lib/config";
 import { loadSaved, type Saved } from "@/lib/wallet";
 
-export function useWallet() {
+/** The saved passkey wallet and its balance of `tokenId` (USDC by default). */
+export function useWallet(tokenId: string = CONFIG.usdcId) {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ready, setReady] = useState(false);
   const [balance, setBalance] = useState<bigint | null>(null);
@@ -24,9 +26,9 @@ export function useWallet() {
   const refresh = useCallback(async () => {
     if (!saved?.contractId) return setBalance(null);
     try {
-      setBalance(await getUsdcBalance(saved.contractId));
+      setBalance(await getBalance(saved.contractId, tokenId));
     } catch {}
-  }, [saved?.contractId]);
+  }, [saved?.contractId, tokenId]);
 
   useEffect(() => {
     refresh();

@@ -6,13 +6,15 @@ import { friendly } from "@/components/Onboard";
 import { Ankara } from "@/components/Vibe";
 import { useWallet } from "@/hooks/useWallet";
 import { getEventsByHost, type SprayEvent } from "@/lib/chain";
-import { flag, usd } from "@/lib/config";
+import { CURRENCIES, currencyOf, flag, money } from "@/lib/config";
+import { getBalance } from "@/lib/chain";
 import { connectWallet, loadSaved } from "@/lib/wallet";
 
 type Row = { id: number; event: SprayEvent };
 
 export default function Dashboard() {
   const { saved, ready, balance } = useWallet();
+  const [xlm, setXlm] = useState<bigint | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -41,7 +43,25 @@ export default function Dashboard() {
     }
   };
 
-  const totalAll = rows?.reduce((a, r) => a + BigInt(r.event.total), 0n) ?? 0n;
+  useEffect(() => {
+    if (!saved?.contractId) return;
+    getBalance(saved.contractId, CURRENCIES.XLM.id)
+      .then(setXlm)
+      .catch(() => {});
+  }, [saved?.contractId, balance]);
+
+  // Totals per currency: "$310 · 1,200 XLM".
+  const sumOf = (code: "USDC" | "XLM") =>
+    rows
+      ?.filter((r) => currencyOf(r.event.token).code === code)
+      .reduce((a, r) => a + BigInt(r.event.total), 0n) ?? 0n;
+  const both = (usdc: bigint | null, lumens: bigint | null) =>
+    [
+      usdc !== null && money(usdc, "USDC", 2),
+      lumens ? money(lumens, "XLM", 2) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || "…";
 
   return (
     <main className="w-full">
@@ -87,12 +107,16 @@ export default function Dashboard() {
               />
               <Stat
                 label="In your wallet"
-                value={balance === null ? "…" : usd(balance, 2)}
+                value={balance === null ? "…" : both(balance, xlm)}
                 gold
               />
               <Stat
                 label="Sprayed across your parties"
-                value={rows ? usd(totalAll) : "…"}
+                value={
+                  rows
+                    ? both(sumOf("USDC"), sumOf("XLM")).replace(/\.00/g, "")
+                    : "…"
+                }
                 gold
               />
             </div>
@@ -142,7 +166,7 @@ export default function Dashboard() {
                     </p>
                   </div>
                   <p className="font-display text-4xl font-extrabold text-gold">
-                    {usd(e.total)}
+                    {money(e.total, currencyOf(e.token))}
                   </p>
                   <div className="flex gap-2">
                     <Link

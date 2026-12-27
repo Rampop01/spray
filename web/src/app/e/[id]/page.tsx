@@ -9,7 +9,15 @@ import { Ankara } from "@/components/Vibe";
 import { Onboard, friendly } from "@/components/Onboard";
 import { useCelebration } from "@/hooks/useCelebration";
 import { useWallet } from "@/hooks/useWallet";
-import { CONFIG, NOTES, UNIT, explorerTx, flag, usd } from "@/lib/config";
+import {
+  CONFIG,
+  UNIT,
+  currencyOf,
+  explorerTx,
+  flag,
+  money,
+  noteLabel,
+} from "@/lib/config";
 import { embedUrl, swish } from "@/lib/media";
 import { getBudgetLeft } from "@/lib/chain";
 import {
@@ -22,14 +30,15 @@ import {
 
 type Flying = { key: number; value: number; dx: number; rot: number };
 
-const BUNDLES = [10, 20, 50, 100];
-
 export default function GuestPage() {
   const id = Number(useParams<{ id: string }>().id);
   const { event, total, sprayers, recent, countries } = useCelebration(id);
-  const { saved, ready, balance, setBalance, refresh } = useWallet();
+  const cur = currencyOf(event?.token);
+  const { saved, ready, balance, setBalance, refresh } = useWallet(cur.id);
 
-  const [note, setNote] = useState<number>(5);
+  const [noteIdx, setNoteIdx] = useState(1);
+  const note = cur.notes[noteIdx];
+  const smallest = cur.notes[0];
   const [flying, setFlying] = useState<Flying[]>([]);
   const [pendingUsd, setPendingUsd] = useState(0);
   const [mine, setMine] = useState(0);
@@ -37,7 +46,8 @@ export default function GuestPage() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const [atVenue, setAtVenue] = useState(false);
-  const [bundle, setBundle] = useState(20);
+  const [bundleIdx, setBundleIdx] = useState(1);
+  const bundle = cur.bundles[bundleIdx];
   const [picking, setPicking] = useState(false);
   const [left, setLeft] = useState<bigint | null>(null);
 
@@ -56,9 +66,9 @@ export default function GuestPage() {
   const refreshLeft = useCallback(async () => {
     if (!saved?.contractId || !session) return setLeft(null);
     try {
-      setLeft(await getBudgetLeft(saved.contractId));
+      setLeft(await getBudgetLeft(saved.contractId, cur.id));
     } catch {}
-  }, [saved?.contractId, session]);
+  }, [saved?.contractId, session, cur.id]);
 
   useEffect(() => {
     refreshLeft();
@@ -97,7 +107,7 @@ export default function GuestPage() {
     if (!saved || !live) return;
     if (leftUsd !== null && leftUsd - reserved.current < note) {
       setErr(
-        leftUsd - reserved.current < 1
+        leftUsd - reserved.current < smallest
           ? "Your bundle is finished. Add more to keep spraying."
           : "Not enough left in your bundle for that note.",
       );
@@ -105,7 +115,7 @@ export default function GuestPage() {
     }
     if (balUsd !== null && balUsd - reserved.current < note) {
       setErr(
-        balUsd < 1
+        balUsd < smallest
           ? "Your wallet is empty. Top up to keep spraying."
           : "Not enough in your wallet for that note.",
       );
@@ -129,7 +139,7 @@ export default function GuestPage() {
     if (timer.current) clearTimeout(timer.current);
     // Taps in quick succession ride in one transaction.
     timer.current = setTimeout(flush, 900);
-  }, [saved, live, balUsd, leftUsd, note, flush]);
+  }, [saved, live, balUsd, leftUsd, note, smallest, flush]);
 
   // Swipe up or tap on the note.
   const start = useRef<number | null>(null);
@@ -176,7 +186,7 @@ export default function GuestPage() {
     setBusy("faucet");
     setErr("");
     try {
-      const r = await faucet(saved.contractId);
+      const r = await faucet(saved.contractId, cur.code);
       setLastTx(r.hash);
       setBalance((b) => (b ?? 0n) + BigInt(r.amount) * UNIT);
       refresh();
@@ -213,8 +223,8 @@ export default function GuestPage() {
             {event?.title ?? "Loading…"}
           </h1>
           <p className="mt-1 text-sm opacity-70">
-            <b className="text-cream">{usd(total)}</b> sprayed by {sprayers}{" "}
-            {sprayers === 1 ? "guest" : "guests"}
+            <b className="text-cream">{money(total, cur)}</b> sprayed by{" "}
+            {sprayers} {sprayers === 1 ? "guest" : "guests"}
             {countries.length > 1 && <> from {countries.map(flag).join(" ")}</>}
           </p>
         </section>
@@ -245,17 +255,20 @@ export default function GuestPage() {
           <div className="mt-6">
             <div className="relative mb-5 h-28">
               <Note
-                value={1}
+                value={cur.notes[0]}
+                currency={cur.code}
                 width={130}
                 className="absolute left-2 top-6 -rotate-12 drop-shadow-xl"
               />
               <Note
-                value={10}
+                value={cur.notes[2]}
+                currency={cur.code}
                 width={140}
                 className="absolute right-4 top-0 rotate-12 drop-shadow-xl"
               />
               <Note
-                value={20}
+                value={cur.notes[3]}
+                currency={cur.code}
                 width={170}
                 className="wobble absolute left-1/2 top-8 -translate-x-1/2 drop-shadow-2xl"
               />
@@ -279,20 +292,20 @@ export default function GuestPage() {
               can never take more than this, and only for this celebration.
             </p>
             <div className="mt-4 grid grid-cols-4 gap-2">
-              {BUNDLES.map((b) => (
+              {cur.bundles.map((b, i) => (
                 <button
                   key={b}
-                  onClick={() => setBundle(b)}
+                  onClick={() => setBundleIdx(i)}
                   className={`rounded-2xl py-3 font-display text-lg font-bold transition ${
                     bundle === b ? "bg-gold text-ink" : "bg-cream/10"
                   }`}
                 >
-                  ${b}
+                  {noteLabel(b, cur)}
                 </button>
               ))}
             </div>
             <p className="mt-3 text-xs opacity-60">
-              In your wallet: {balUsd === null ? "…" : usd(balance!, 2)}
+              In your wallet: {balUsd === null ? "…" : money(balance!, cur, 2)}
               {balUsd !== null &&
                 balUsd < bundle &&
                 CONFIG.network === "testnet" && (
@@ -303,7 +316,9 @@ export default function GuestPage() {
                       onClick={topUp}
                       disabled={!!busy}
                     >
-                      {busy === "faucet" ? "adding…" : "get $50 test dollars"}
+                      {busy === "faucet"
+                        ? "adding…"
+                        : `get ${noteLabel(cur.faucet, cur)} test ${cur.code === "USDC" ? "dollars" : "lumens"}`}
                     </button>
                   </>
                 )}
@@ -316,8 +331,8 @@ export default function GuestPage() {
               {busy === "unlock"
                 ? "Confirm with Face ID…"
                 : picking
-                  ? `Add $${bundle} to my bundle`
-                  : `Bring $${bundle} and start spraying`}
+                  ? `Add ${noteLabel(bundle, cur)} to my bundle`
+                  : `Bring ${noteLabel(bundle, cur)} and start spraying`}
             </button>
             {picking && (
               <button
@@ -341,11 +356,12 @@ export default function GuestPage() {
                 <b className="text-gold">
                   {leftUsd === null
                     ? "…"
-                    : usd(
+                    : money(
                         Math.max(
                           0,
                           Math.min(leftUsd, balUsd ?? leftUsd) - pendingUsd,
                         ) * 1e7,
+                        cur,
                         2,
                       )}
                 </b>
@@ -362,6 +378,7 @@ export default function GuestPage() {
               </div>
               <Note
                 value={note}
+                currency={cur.code}
                 width={260}
                 className={`drop-shadow-[0_20px_30px_rgba(0,0,0,0.45)] ${combo === 0 ? "wobble" : ""}`}
               />
@@ -375,26 +392,27 @@ export default function GuestPage() {
               )}
               {pendingUsd > 0 && (
                 <div className="absolute bottom-3 rounded-full bg-black/40 px-3 py-1 text-xs">
-                  sending {usd(pendingUsd * 1e7)}…
+                  sending {money(pendingUsd * 1e7, cur)}…
                 </div>
               )}
             </div>
 
             <div className="mt-4 grid grid-cols-4 gap-2">
-              {NOTES.map((v) => (
+              {cur.notes.map((v, i) => (
                 <button
                   key={v}
-                  onClick={() => setNote(v)}
+                  onClick={() => setNoteIdx(i)}
                   className={`rounded-2xl p-1 transition ${note === v ? "ring-2 ring-gold bg-cream/10" : "opacity-70"}`}
                 >
-                  <Note value={v} width={80} />
+                  <Note value={v} currency={cur.code} width={80} />
                 </button>
               ))}
             </div>
 
             <div className="mt-4 flex items-center justify-between text-sm">
               <span className="opacity-70">
-                You sprayed <b className="text-cream">{usd(mine * 1e7)}</b>
+                You sprayed{" "}
+                <b className="text-cream">{money(mine * 1e7, cur)}</b>
               </span>
               <button
                 className="btn btn-ghost py-2 text-xs"
@@ -435,9 +453,9 @@ export default function GuestPage() {
                   {flag(s.origin)} <b>{s.name}</b>
                 </span>
                 <span className="text-gold">
-                  {usd(s.amount)}{" "}
+                  {money(s.amount, cur)}{" "}
                   <span className="opacity-60">
-                    ({s.count}×${Number(s.note) / 1e7})
+                    ({s.count}×{noteLabel(Number(s.note) / 1e7, cur)})
                   </span>
                 </span>
               </li>
@@ -459,7 +477,7 @@ export default function GuestPage() {
               } as React.CSSProperties
             }
           >
-            <Note value={f.value} width={200} />
+            <Note value={f.value} currency={cur.code} width={200} />
           </div>
         ))}
       </main>

@@ -9,11 +9,19 @@ import { Note } from "@/components/Note";
 import { Ankara, hypeLine } from "@/components/Vibe";
 import { useCelebration } from "@/hooks/useCelebration";
 import type { Spray } from "@/lib/chain";
-import { flag, usd } from "@/lib/config";
+import {
+  CURRENCIES,
+  type Currency,
+  type CurrencyCode,
+  currencyOf,
+  flag,
+  money,
+} from "@/lib/config";
 
 type Drop = {
   key: string;
   value: number;
+  currency: CurrencyCode;
   left: number;
   dur: number;
   drift: number;
@@ -21,8 +29,6 @@ type Drop = {
   r1: number;
   w: number;
 };
-
-const DENOMS = [1, 5, 10, 20];
 
 /** The projector view: notes rain for every spray that lands on Stellar. */
 export default function ScreenPage() {
@@ -42,16 +48,20 @@ export default function ScreenPage() {
     s: Spray;
   } | null>(null);
   const hypeN = useRef(0);
+  // onNew is created before the event loads; read the currency through a ref.
+  const curRef = useRef<Currency>(CURRENCIES.USDC);
 
   const onNew = useCallback((fresh: Spray[]) => {
     const add: Drop[] = [];
     for (const s of fresh) {
+      const notes = curRef.current.notes;
       const v = Number(s.note) / 1e7;
-      const value = DENOMS.includes(v) ? v : 1;
+      const value = notes.includes(v) ? v : notes[0];
       for (let i = 0; i < Math.min(s.count, 25); i++) {
         add.push({
           key: `${s.key}-${i}`,
           value,
+          currency: curRef.current.code,
           left: Math.random() * 92,
           dur: 3.8 + Math.random() * 3,
           drift: (Math.random() - 0.5) * 200,
@@ -70,7 +80,8 @@ export default function ScreenPage() {
       (m, s) => (!m || s.amount > m.amount ? s : m),
       null,
     );
-    if (big && (big.amount >= 200_000_000n || big.count >= 5)) {
+    const top = BigInt(curRef.current.notes[3]) * 10_000_000n;
+    if (big && (big.amount >= top || big.count >= 5)) {
       const n = ++hypeN.current;
       setHype({ key: n, line: hypeLine(n), s: big });
       const colors = ["#f5c542", "#ff6b5b", "#3ddc97", "#b88cff", "#fff6e5"];
@@ -102,6 +113,8 @@ export default function ScreenPage() {
   );
   // Until something new lands, show the latest few from history.
   const board = recent.slice(0, 5).map((s) => ({ key: s.key, s }));
+  const cur = currencyOf(event?.token);
+  curRef.current = cur;
   const shown = useTicker(total);
 
   useEffect(() => setUrl(`${window.location.origin}/e/${id}`), [id]);
@@ -125,7 +138,7 @@ export default function ScreenPage() {
             </p>
             <p className="mt-4 text-2xl font-bold drop-shadow-lg proj:text-4xl">
               {flag(hype.s.origin)} {hype.s.name} sprayed{" "}
-              <span className="text-gold">{usd(hype.s.amount)}</span>
+              <span className="text-gold">{money(hype.s.amount, cur)}</span>
             </p>
           </div>
         </div>
@@ -147,6 +160,7 @@ export default function ScreenPage() {
           >
             <Note
               value={d.value}
+              currency={d.currency}
               width={d.w}
               className="drop-shadow-[0_12px_20px_rgba(0,0,0,0.5)]"
             />
@@ -186,7 +200,7 @@ export default function ScreenPage() {
                 <span className="text-2xl proj:text-3xl">{flag(s.origin)}</span>
                 <b>{s.name}</b>
                 <span className="opacity-70">sprayed</span>
-                <b className="text-gold">{usd(s.amount)}</b>
+                <b className="text-gold">{money(s.amount, cur)}</b>
               </div>
             ))}
           </div>
@@ -198,7 +212,7 @@ export default function ScreenPage() {
               key={glow}
               className="font-display text-7xl font-extrabold leading-none text-gold glow tabular-nums sm:text-8xl proj:text-[9rem]"
             >
-              {usd(shown)}
+              {money(shown, cur)}
             </p>
             <p className="mt-3 text-lg opacity-80 proj:text-2xl">
               {sprayers} {sprayers === 1 ? "guest" : "guests"}
@@ -229,7 +243,7 @@ export default function ScreenPage() {
                   {flag(leaders[0].origin)} {leaders[0].name}
                 </p>
                 <p className="font-display text-2xl font-bold text-gold">
-                  {usd(leaders[0].total)}
+                  {money(leaders[0].total, cur)}
                 </p>
               </div>
             )}
@@ -243,7 +257,9 @@ export default function ScreenPage() {
                     <span className="mr-2 opacity-60">{i + 2}</span>
                     {flag(l.origin)} {l.name}
                   </span>
-                  <b className="text-gold tabular-nums">{usd(l.total)}</b>
+                  <b className="text-gold tabular-nums">
+                    {money(l.total, cur)}
+                  </b>
                 </li>
               ))}
               {!leaders.length && (

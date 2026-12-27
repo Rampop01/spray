@@ -2,7 +2,7 @@
 
 **Make it rain at the owambe, from anywhere in the world.**
 
-At Nigerian and West African celebrations, guests "spray" cash on the celebrants as they dance. Spray brings that onto Stellar. Guests tap or swipe on their phone, and dollar notes rain down on the venue's big screen with their name and flag. The money settles to the celebrant in about 5 seconds. Family abroad can join the same party through the livestream.
+At Nigerian and West African celebrations, guests "spray" cash on the celebrants as they dance. Spray brings that onto Stellar. Guests tap or swipe on their phone, and dollar notes rain down on the venue's big screen with their name and flag. The money settles to the celebrant in about 5 seconds, in **USDC or XLM**: the host chooses when creating the celebration. Family abroad can join the same party through the livestream.
 
 - No app to install. Guests sign in with Face ID or a fingerprint (passkey smart wallets).
 - No seed phrase and no network fees for guests. A relayer sponsors the fees.
@@ -14,10 +14,11 @@ At Nigerian and West African celebrations, guests "spray" cash on the celebrants
 |---|---|
 | App | **https://spray-steel.vercel.app** |
 | Spray contract | [`CBETXWGT4LWBDEO4WXDLR6IBKVLQRZ74625453XNAO7TQBLWNKKLLGNZ`](https://stellar.expert/explorer/testnet/contract/CBETXWGT4LWBDEO4WXDLR6IBKVLQRZ74625453XNAO7TQBLWNKKLLGNZ) |
+| XLM (native SAC, testnet) | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
 | USDC (testnet SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 | Passkey wallet wasm hash | `97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e` |
 
-To try it, open [`/new`](https://spray-steel.vercel.app/new) to host a celebration. Then open the guest link (or scan the QR) on a phone, and open `/e/<id>/screen` on a laptop or TV as the big screen. On testnet, the guest page has a faucet button that gives you $50 of test USDC.
+To try it, open [`/new`](https://spray-steel.vercel.app/new) to host a celebration. Then open the guest link (or scan the QR) on a phone, and open `/e/<id>/screen` on a laptop or TV as the big screen. On testnet, the guest page has a faucet button that gives you $50 of test USDC (or 500 test XLM at an XLM celebration).
 
 ## How it works
 
@@ -43,7 +44,7 @@ To try it, open [`/new`](https://spray-steel.vercel.app/new) to host a celebrati
 - `start_session(guest, id, key, budget, expires_at, name, origin)`: the guest approves `budget` USDC to the Spray contract (expiry 24h at most) and registers an ed25519 session public key for **one event**.
 - `spray_signed(guest, note, count, signature)` checks the signature over `sha256(xdr(contract, guest, nonce, note, count))`, increments the nonce and moves the funds with `transfer_from`. The funds can only go to **that event's host** (plus the protocol fee).
 - `end_session` sets the allowance back to zero.
-- Notes are $1, $5, $10 and $20, with up to 200 notes per call. Events are `sprayed`, `event_opened`, `event_closed` and `session_started`.
+- Each celebration has one token, chosen by the host: USDC (notes of $1, $5, $10 and $20) or XLM (notes of 10, 50, 100 and 200 XLM). Up to 200 notes per call. Events are `sprayed`, `event_opened`, `event_closed` and `session_started`.
 
 ### Security model
 
@@ -57,7 +58,7 @@ The session key is a hot key held in the browser, so the contract limits what it
 
 All of the above is covered by unit tests (`cargo test`). They include replay, wrong key, tampered amount, going over budget, a thief opening a fake event to redirect a session, expiry and revocation.
 
-The relayer (`web/src/app/api/send`) only sponsors transactions that create a wallet from the known wasm hash, call the Spray contract, or make a USDC `transfer` from a smart wallet. It refuses fee bumps, transactions with more than one operation, and oversized XDR.
+The relayer (`web/src/app/api/send`) only sponsors transactions that create a wallet from the known wasm hash, call the Spray contract, or make a USDC or XLM `transfer` from a smart wallet. It refuses fee bumps, transactions with more than one operation, and oversized XDR.
 
 ## Why Stellar
 
@@ -99,7 +100,7 @@ npm run dev -- -p 3217
 | `NEXT_PUBLIC_SIM_SOURCE` | any funded G account, used only to simulate reads |
 | `NEXT_PUBLIC_DEMO_EVENT` | event id shown in the landing page's live ticker |
 | `RELAYER_BASE_URL`, `RELAYER_API_KEY` | OpenZeppelin Channels relayer ([testnet key](https://channels.openzeppelin.com/testnet/gen)) |
-| `TREASURY_SECRET` | testnet-only faucet account holding test USDC |
+| `TREASURY_SECRET` | testnet-only faucet account holding test USDC and XLM |
 
 ### Test scripts (`web/scripts`)
 

@@ -20,18 +20,19 @@ const t0 = Date.now();
 const log = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s  ${s}`);
 
 await p.goto(`${base}/e/${id}`);
-await p.getByPlaceholder("e.g. Aunty Bisi").fill("Playwright Pat");
+const X = process.env.CURRENCY === "XLM";
+await p.getByPlaceholder("e.g. Aunty Bisi").fill(process.env.GUEST ?? "Auntie Ngozi");
 await shot("1-join");
 await p.getByRole("button", { name: /Join and spray/ }).click();
 log("joining (passkey create + deploy)…");
 await p.getByText(/How much are you bringing/).waitFor({ timeout: 90_000 });
 log("wallet ready");
-await p.getByRole("button", { name: /get \$50 test dollars/ }).click();
-await p.getByText(/In your wallet: \$50/).waitFor({ timeout: 60_000 });
+await p.getByRole("button", { name: X ? /get 500 XLM test lumens/ : /get \$50 test dollars/ }).click();
+await p.getByText(X ? /In your wallet: 500/ : /In your wallet: \$50/).waitFor({ timeout: 60_000 });
 log("faucet landed");
-await p.getByRole("button", { name: "$20", exact: true }).click();
+await p.getByRole("button", { name: X ? "250 XLM" : "$20", exact: true }).click();
 await shot("2-bundle");
-await p.getByRole("button", { name: /Bring \$20 and start spraying/ }).click();
+await p.getByRole("button", { name: X ? /Bring 250 XLM and start spraying/ : /Bring \$20 and start spraying/ }).click();
 await p.getByText(/Tap or swipe up to spray/).waitFor({ timeout: 90_000 });
 log("session started");
 const zone = p.getByText(/Tap or swipe up to spray/).locator("..");
@@ -41,7 +42,7 @@ for (let i = 0; i < 3; i++) {
 }
 await p.waitForTimeout(300);
 await shot("3-spraying");
-await p.getByText("You sprayed $15").waitFor({ timeout: 60_000 });
+await p.getByText(X ? "You sprayed 150 XLM" : "You sprayed $15").waitFor({ timeout: 60_000 });
 log("burst of 3 taps confirmed on-chain");
 await shot("4-sprayed");
 console.log("bundle text:", await p.getByText(/Bundle left/).innerText());

@@ -1,10 +1,16 @@
 "use client";
 
-import { Address, Keypair, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import {
+  Address,
+  Keypair,
+  hash,
+  nativeToScVal,
+  xdr,
+} from "@stellar/stellar-sdk";
 import type { AssembledTransaction } from "@stellar/stellar-sdk/contract";
 import { PasskeyKit } from "passkey-kit";
 import { IndexedDBStorage } from "passkey-kit/storage";
-import { CONFIG, UNIT } from "./config";
+import { CONFIG, CURRENCIES, UNIT, type CurrencyCode } from "./config";
 import { sprayClient } from "./chain";
 
 /** What this browser remembers about its Spray wallet. No passkey secrets live here. */
@@ -14,7 +20,12 @@ export type Saved = {
   name: string;
   origin: string;
   /** A spraying session: one celebration, one budget, one throwaway key. */
-  session?: { eventId: number; secret: string; expires: number; budget: number };
+  session?: {
+    eventId: number;
+    secret: string;
+    expires: number;
+    budget: number;
+  };
 };
 
 const KEY = "spray:wallet:" + CONFIG.network;
@@ -53,7 +64,9 @@ export function forget() {
 
 export function sessionFor(s: Saved | null, eventId: number) {
   const x = s?.session;
-  return x && x.eventId === eventId && x.expires * 1000 > Date.now() + 30_000 ? x : null;
+  return x && x.eventId === eventId && x.expires * 1000 > Date.now() + 30_000
+    ? x
+    : null;
 }
 
 /** Submit through our relay route, which pays the fee. Returns the tx hash. */
@@ -69,13 +82,21 @@ export async function relay(xdrB64: string): Promise<string> {
 }
 
 /** Face ID / fingerprint: make a passkey and deploy the wallet it controls. */
-export async function createWallet(name: string, origin: string): Promise<Saved> {
+export async function createWallet(
+  name: string,
+  origin: string,
+): Promise<Saved> {
   const k = getKit();
   const created = await k.createWallet("Spray", name || "Spray guest");
   const h = await relay(created.signedTx);
   await k.confirmWalletCreation(created, h);
   const conn = await k.connectWallet({ keyId: created.keyIdBase64 });
-  const s: Saved = { contractId: conn.contractId, keyId: conn.keyIdBase64, name, origin };
+  const s: Saved = {
+    contractId: conn.contractId,
+    keyId: conn.keyIdBase64,
+    name,
+    origin,
+  };
   save(s);
   return s;
 }
@@ -97,11 +118,18 @@ export async function connectWallet(prev: Saved | null): Promise<Saved> {
 }
 
 type SprayFns = {
-  open: (a: { host: string; token: string; title: string; kind: string; stream_url: string }) => Promise<
-    AssembledTransaction<number>
-  >;
+  open: (a: {
+    host: string;
+    token: string;
+    title: string;
+    kind: string;
+    stream_url: string;
+  }) => Promise<AssembledTransaction<number>>;
   close: (a: { id: number }) => Promise<AssembledTransaction<null>>;
-  set_stream: (a: { id: number; stream_url: string }) => Promise<AssembledTransaction<null>>;
+  set_stream: (a: {
+    id: number;
+    stream_url: string;
+  }) => Promise<AssembledTransaction<null>>;
   start_session: (a: {
     guest: string;
     id: number;
@@ -112,10 +140,17 @@ type SprayFns = {
     origin: string;
   }) => Promise<AssembledTransaction<null>>;
   end_session: (a: { guest: string }) => Promise<AssembledTransaction<null>>;
-  spray_signed: (a: { guest: string; note: bigint; count: number; signature: Buffer }) => Promise<
-    AssembledTransaction<bigint>
+  spray_signed: (a: {
+    guest: string;
+    note: bigint;
+    count: number;
+    signature: Buffer;
+  }) => Promise<AssembledTransaction<bigint>>;
+  session: (a: {
+    guest: string;
+  }) => Promise<
+    AssembledTransaction<{ nonce: bigint; event_id: number } | undefined>
   >;
-  session: (a: { guest: string }) => Promise<AssembledTransaction<{ nonce: bigint; event_id: number } | undefined>>;
 };
 
 async function fns() {
@@ -123,7 +158,10 @@ async function fns() {
 }
 
 /** Sign with the passkey and relay. For rare actions: opening, closing, starting a session. */
-async function withPasskey<T>(s: Saved, build: (c: SprayFns) => Promise<AssembledTransaction<T>>) {
+async function withPasskey<T>(
+  s: Saved,
+  build: (c: SprayFns) => Promise<AssembledTransaction<T>>,
+) {
   const k = getKit();
   if (k.contractId !== s.contractId) await connectWallet(s);
   const tx = await build(await fns());
@@ -135,10 +173,14 @@ async function withPasskey<T>(s: Saved, build: (c: SprayFns) => Promise<Assemble
 
 /**
  * "How much are you bringing tonight?" One passkey prompt approves `budgetUsd`
- * of USDC for the Spray contract and registers a throwaway key that can spray
+ * of the celebration's token (USDC or XLM) for the Spray contract and registers a throwaway key that can spray
  * only at this celebration, for SESSION_HOURS.
  */
-export async function startSession(s: Saved, eventId: number, budgetUsd: number): Promise<Saved> {
+export async function startSession(
+  s: Saved,
+  eventId: number,
+  budgetUsd: number,
+): Promise<Saved> {
   const kp = Keypair.random();
   const expires = Math.floor(Date.now() / 1000) + SESSION_HOURS * 3600;
   await withPasskey(s, (c) =>
@@ -152,7 +194,10 @@ export async function startSession(s: Saved, eventId: number, budgetUsd: number)
       origin: s.origin,
     }),
   );
-  const next: Saved = { ...(loadSaved() ?? s), session: { eventId, secret: kp.secret(), expires, budget: budgetUsd } };
+  const next: Saved = {
+    ...(loadSaved() ?? s),
+    session: { eventId, secret: kp.secret(), expires, budget: budgetUsd },
+  };
   save(next);
   nonces.delete(s.contractId);
   return next;
@@ -166,7 +211,12 @@ export async function endSession(s: Saved) {
 }
 
 /** Must match Spray::spray_message: sha256(xdr((contract, guest, nonce, note, count))). */
-export function sprayMessage(guest: string, nonce: bigint, note: bigint, count: number) {
+export function sprayMessage(
+  guest: string,
+  nonce: bigint,
+  note: bigint,
+  count: number,
+) {
   const payload = xdr.ScVal.scvVec([
     new Address(CONFIG.sprayId).toScVal(),
     new Address(guest).toScVal(),
@@ -195,7 +245,12 @@ export async function spray(s: Saved, noteUsd: number, count: number) {
   const signature = kp.sign(sprayMessage(s.contractId, nonce, note, count));
   const c = await fns();
   try {
-    const tx = await c.spray_signed({ guest: s.contractId, note, count, signature });
+    const tx = await c.spray_signed({
+      guest: s.contractId,
+      note,
+      count,
+      signature,
+    });
     const h = await relay(tx.built!.toXDR());
     nonces.set(s.contractId, nonce + 1n);
     return h;
@@ -205,9 +260,21 @@ export async function spray(s: Saved, noteUsd: number, count: number) {
   }
 }
 
-export function openCelebration(s: Saved, title: string, kind: string, stream: string) {
+export function openCelebration(
+  s: Saved,
+  title: string,
+  kind: string,
+  stream: string,
+  currency: CurrencyCode = "USDC",
+) {
   return withPasskey(s, (c) =>
-    c.open({ host: s.contractId, token: CONFIG.usdcId, title, kind, stream_url: stream }),
+    c.open({
+      host: s.contractId,
+      token: CURRENCIES[currency].id,
+      title,
+      kind,
+      stream_url: stream,
+    }),
   );
 }
 
@@ -219,25 +286,37 @@ export function setStream(s: Saved, id: number, url: string) {
   return withPasskey(s, (c) => c.set_stream({ id, stream_url: url }));
 }
 
-/** Celebrant cash-out: move USDC from the wallet to any Stellar address. */
-export async function withdraw(s: Saved, to: string, amountUsd: number) {
+/** Celebrant cash-out: move USDC or XLM from the wallet to any Stellar address. */
+export async function withdraw(
+  s: Saved,
+  to: string,
+  amountUsd: number,
+  tokenId: string = CONFIG.usdcId,
+) {
   const k = getKit();
   if (k.contractId !== s.contractId) await connectWallet(s);
   const { SACClient } = await import("passkey-kit");
-  const sac = new SACClient({ rpcUrl: CONFIG.rpcUrl, networkPassphrase: CONFIG.passphrase });
-  const token = sac.getSACClient(CONFIG.usdcId);
-  const tx = await token.transfer({ from: s.contractId, to, amount: BigInt(Math.round(amountUsd * 1e7)) });
+  const sac = new SACClient({
+    rpcUrl: CONFIG.rpcUrl,
+    networkPassphrase: CONFIG.passphrase,
+  });
+  const token = sac.getSACClient(tokenId);
+  const tx = await token.transfer({
+    from: s.contractId,
+    to,
+    amount: BigInt(Math.round(amountUsd * 1e7)),
+  });
   await k.sign(tx);
   return relay(tx.built!.toXDR());
 }
 
-export async function faucet(addr: string) {
+export async function faucet(addr: string, currency: CurrencyCode = "USDC") {
   const r = await fetch("/api/faucet", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ address: addr }),
+    body: JSON.stringify({ address: addr, currency }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || "Faucet failed");
-  return j as { hash: string; amount: number };
+  return j as { hash: string; amount: number; currency: CurrencyCode };
 }
