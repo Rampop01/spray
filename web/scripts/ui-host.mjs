@@ -25,4 +25,10 @@ await p.getByRole("heading", { name: "Your wallet" }).waitFor({ timeout: 30_000 
 await p.waitForTimeout(2000);
 await p.screenshot({ path: `${out}/ui-host.png`, fullPage: true });
 log("host dashboard shows wallet controls");
+await p.getByRole("link", { name: /My celebrations/ }).click();
+await p.waitForURL(/\/dashboard/);
+await p.getByRole("link", { name: "Dashboard" }).first().waitFor({ timeout: 60_000 });
+await p.getByText("Tolu & Dayo's Wedding").first().waitFor();
+await p.screenshot({ path: `${out}/ui-dashboard.png`, fullPage: true });
+log("My celebrations lists the new party");
 await b.close();

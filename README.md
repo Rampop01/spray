@@ -111,7 +111,7 @@ npm run dev -- -p 3217
 
 ```
 contracts/spray/     Soroban contract + tests
-web/src/app/         Next.js pages: landing, /new, /e/[id] (guest), /host, /screen, API routes
+web/src/app/         Next.js pages: landing, /new, /dashboard (my celebrations), /e/[id] (guest), /host, /screen, API routes
 web/src/lib/         chain reads + event paging, passkey wallet + session signing
 web/scripts/         e2e, party simulator, browser UI tests
 ```

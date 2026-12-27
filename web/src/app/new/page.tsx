@@ -48,9 +48,17 @@ export default function NewCelebration() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-6 md:max-w-5xl md:px-8 md:py-10">
-      <Link href="/" className="font-display text-xl font-extrabold">
-        spray<span className="text-gold">.</span>
-      </Link>
+      <nav className="flex items-center justify-between">
+        <Link href="/" className="font-display text-xl font-extrabold">
+          spray<span className="text-gold">.</span>
+        </Link>
+        <Link
+          href="/dashboard"
+          className="text-sm font-semibold opacity-80 hover:opacity-100"
+        >
+          My celebrations →
+        </Link>
+      </nav>
       <h1 className="mt-6 font-display text-4xl font-extrabold leading-tight md:text-5xl">
         Open your celebration
       </h1>

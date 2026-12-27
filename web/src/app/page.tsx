@@ -33,6 +33,9 @@ export default function Home() {
             >
               Why Stellar
             </a>
+            <Link href="/dashboard" className="opacity-80 hover:opacity-100">
+              My parties
+            </Link>
             <Link href="/new" className="btn btn-gold py-2.5 text-sm">
               Host a party
             </Link>

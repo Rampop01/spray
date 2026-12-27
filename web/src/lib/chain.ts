@@ -1,4 +1,11 @@
-import { Address, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import {
+  Address,
+  contract,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { CONFIG } from "./config";
 
 export const server = new rpc.Server(CONFIG.rpcUrl);
@@ -83,11 +90,19 @@ export async function fetchSprays(
 ): Promise<{ sprays: Spray[]; cursor?: string; latest: number }> {
   const idTopic = nativeToScVal(id, { type: "u32" }).toXDR("base64");
   const filters = [
-    { type: "contract" as const, contractIds: [CONFIG.sprayId], topics: [[SPRAYED, idTopic, "*"]] },
+    {
+      type: "contract" as const,
+      contractIds: [CONFIG.sprayId],
+      topics: [[SPRAYED, idTopic, "*"]],
+    },
   ];
   const res = cursor
     ? await server.getEvents({ filters, cursor, limit: 200 })
-    : await server.getEvents({ filters, startLedger: startLedger!, limit: 200 });
+    : await server.getEvents({
+        filters,
+        startLedger: startLedger!,
+        limit: 200,
+      });
   const sprays: Spray[] = res.events.map((e) => {
     const v = scValToNative(e.value) as Record<string, unknown>;
     return {
@@ -143,7 +158,8 @@ export function watchSprays(
         const r = await fetchSprays(id, undefined, cursor);
         cursor = r.cursor ?? cursor;
         if (r.sprays.length) onSprays(r.sprays);
-        if (r.sprays.length < 200 && cursorLedger(cursor) >= r.latest - 1) break;
+        if (r.sprays.length < 200 && cursorLedger(cursor) >= r.latest - 1)
+          break;
       }
     } catch (e) {
       console.warn("watchSprays", e);
@@ -168,7 +184,44 @@ export async function getBudgetLeft(guest: string): Promise<bigint> {
     publicKey: CONFIG.simSource,
   });
   const c = (await usdcP) as unknown as {
-    allowance: (a: { from: string; spender: string }) => Promise<{ result: bigint }>;
+    allowance: (a: {
+      from: string;
+      spender: string;
+    }) => Promise<{ result: bigint }>;
   };
-  return BigInt((await c.allowance({ from: guest, spender: CONFIG.sprayId })).result);
+  return BigInt(
+    (await c.allowance({ from: guest, spender: CONFIG.sprayId })).result,
+  );
+}
+
+/** Number of celebrations ever opened on the contract. */
+export async function getEventCount(): Promise<number> {
+  const c = (await sprayClient()) as unknown as {
+    count: () => Promise<{ result: number }>;
+  };
+  return Number((await c.count()).result);
+}
+
+/**
+ * Celebrations opened by `host`, newest first. Reads events straight from the
+ * contract, so it works on any device the host signs in from.
+ */
+export async function getEventsByHost(
+  host: string,
+  scan = 300,
+): Promise<{ id: number; event: SprayEvent }[]> {
+  const n = await getEventCount();
+  const ids: number[] = [];
+  for (let id = n; id >= 1 && ids.length < scan; id--) ids.push(id);
+  const out: { id: number; event: SprayEvent }[] = [];
+  for (let i = 0; i < ids.length; i += 10) {
+    const batch = await Promise.all(
+      ids
+        .slice(i, i + 10)
+        .map(async (id) => ({ id, event: await getEvent(id) })),
+    );
+    for (const b of batch)
+      if (b.event?.host === host) out.push({ id: b.id, event: b.event });
+  }
+  return out;
 }
