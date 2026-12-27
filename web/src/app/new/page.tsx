@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Onboard, friendly } from "@/components/Onboard";
@@ -53,8 +54,8 @@ export default function NewCelebration() {
   return (
     <main className="mx-auto w-full max-w-md px-4 py-6 md:max-w-5xl md:px-8 md:py-10">
       <nav className="flex items-center justify-between">
-        <Link href="/" className="font-display text-xl font-extrabold">
-          spray<span className="text-gold">.</span>
+        <Link href="/" aria-label="Spray home">
+          <Logo height={46} />
         </Link>
         <Link
           href="/dashboard"

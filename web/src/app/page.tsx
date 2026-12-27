@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { LiveTicker } from "@/components/LiveTicker";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { Note } from "@/components/Note";
@@ -17,9 +18,7 @@ export default function Home() {
         <div className="absolute inset-0 -z-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(26,11,46,0.2),rgba(26,11,46,0.85)_70%)]" />
 
         <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-          <span className="font-display text-3xl font-extrabold tracking-tight">
-            spray<span className="text-gold">.</span>
-          </span>
+          <Logo height={62} />
           <div className="flex items-center gap-6 text-sm">
             <a
               href="#how"
@@ -291,9 +290,7 @@ export default function Home() {
 
       <Ankara height={16} />
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-cream/50">
-        <span className="font-display text-lg font-extrabold text-cream">
-          spray<span className="text-gold">.</span>
-        </span>
+        <Logo height={40} />
         <span>Built on Stellar · USDC · passkeys</span>
       </footer>
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { useEffect, useState } from "react";
 import { friendly } from "@/components/Onboard";
 import { Ankara } from "@/components/Vibe";
@@ -68,8 +69,8 @@ export default function Dashboard() {
       <Ankara height={12} />
       <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-8 md:py-10">
         <nav className="flex items-center justify-between">
-          <Link href="/" className="font-display text-xl font-extrabold">
-            spray<span className="text-gold">.</span>
+          <Link href="/" aria-label="Spray home">
+            <Logo height={46} />
           </Link>
           <Link href="/new" className="btn btn-gold py-2.5 text-sm">
             + New celebration

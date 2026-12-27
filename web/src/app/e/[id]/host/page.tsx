@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { QRCodeSVG } from "qrcode.react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -91,8 +92,8 @@ function Host() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
       <nav className="flex items-center justify-between">
-        <Link href="/" className="font-display text-xl font-extrabold">
-          spray<span className="text-gold">.</span>
+        <Link href="/" aria-label="Spray home">
+          <Logo height={46} />
         </Link>
         <Link
           href="/dashboard"

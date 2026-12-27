@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
@@ -204,11 +205,8 @@ export default function GuestPage() {
       <Ankara height={8} />
       <main className="mx-auto w-full max-w-md px-4 pb-10 pt-4 select-none">
         <header className="flex items-center justify-between">
-          <Link
-            href="/"
-            className="font-display text-2xl font-extrabold tracking-tight"
-          >
-            spray<span className="text-gold">.</span>
+          <Link href="/" aria-label="Spray home">
+            <Logo height={46} />
           </Link>
           <span className="rounded-full bg-leaf/15 px-3 py-1 text-xs font-semibold text-leaf">
             ● LIVE
