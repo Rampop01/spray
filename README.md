@@ -12,12 +12,12 @@ At Nigerian and West African celebrations, guests "spray" cash on the celebrants
 
 | | |
 |---|---|
-| App | _deploy URL goes here_ |
+| App | **https://spray-steel.vercel.app** |
 | Spray contract | [`CBETXWGT4LWBDEO4WXDLR6IBKVLQRZ74625453XNAO7TQBLWNKKLLGNZ`](https://stellar.expert/explorer/testnet/contract/CBETXWGT4LWBDEO4WXDLR6IBKVLQRZ74625453XNAO7TQBLWNKKLLGNZ) |
 | USDC (testnet SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 | Passkey wallet wasm hash | `97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e` |
 
-To try it, open `/new` to host a celebration. Then open the guest link (or scan the QR) on a phone, and open `/e/<id>/screen` on a laptop or TV as the big screen. On testnet, the guest page has a faucet button that gives you $50 of test USDC.
+To try it, open [`/new`](https://spray-steel.vercel.app/new) to host a celebration. Then open the guest link (or scan the QR) on a phone, and open `/e/<id>/screen` on a laptop or TV as the big screen. On testnet, the guest page has a faucet button that gives you $50 of test USDC.
 
 ## How it works
 
