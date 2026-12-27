@@ -256,7 +256,13 @@ export default function ScreenPage() {
 
           <div className="card mt-auto flex flex-col items-center p-5 text-center">
             <div className="rounded-2xl bg-cream p-4">
-              {url && <QRCodeSVG value={url} size={180} />}
+              {url && (
+                <QRCodeSVG
+                  value={url}
+                  size={160}
+                  className="proj:h-[200px] proj:w-[200px]"
+                />
+              )}
             </div>
             <p className="mt-4 font-display text-3xl font-extrabold">
               Scan to spray
@@ -267,17 +273,14 @@ export default function ScreenPage() {
             <p className="mt-3 text-xs uppercase tracking-[0.25em] opacity-50">
               or open
             </p>
+            <p className="mt-1 font-mono text-base font-semibold text-gold xl:text-lg">
+              {url.replace(/^https?:\/\//, "")}
+            </p>
             <button
               onClick={copyUrl}
-              title="Copy invite link"
-              className="mt-1 inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-1 font-mono text-lg font-semibold text-gold transition hover:bg-gold/10"
+              className="mt-2 rounded-full border border-gold/40 px-4 py-1 text-sm font-semibold text-gold transition hover:bg-gold/10"
             >
-              <span className="break-all">
-                {url.replace(/^https?:\/\//, "")}
-              </span>
-              <span className="shrink-0 rounded-md border border-gold/40 px-2 py-0.5 font-sans text-xs">
-                {copied ? "Copied ✓" : "Copy"}
-              </span>
+              {copied ? "Copied ✓" : "Copy invite link"}
             </button>
           </div>
         </aside>
