@@ -1,3 +1,6 @@
 target/
 .stellar/
 .DS_Store
+
+# drafts (not published)
+/drafts/
