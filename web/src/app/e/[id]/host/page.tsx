@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { QRCodeSVG } from "qrcode.react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { CashOut } from "@/components/CashOut";
 import { friendly } from "@/components/Onboard";
 import { useCelebration } from "@/hooks/useCelebration";
 import { useWallet } from "@/hooks/useWallet";
@@ -191,8 +192,7 @@ function Host() {
             </p>
             <p className="text-xs opacity-60">
               Every spray lands here directly, minus a 1% Spray fee. Send it to
-              any Stellar address, for example your exchange account, to cash
-              out to naira.
+              any Stellar address, or cash out to your bank.
             </p>
             <input
               className="field"
@@ -221,6 +221,12 @@ function Host() {
               {busy === "withdraw" ? "Sending…" : "Withdraw"}
             </button>
           </div>
+          <CashOut
+            saved={saved!}
+            cur={cur}
+            balance={balance}
+            onDone={refresh}
+          />
           <div className="card space-y-3 p-5">
             <h2 className="font-display text-xl font-bold">Livestream</h2>
             <input

@@ -60,6 +60,17 @@ All of the above is covered by unit tests (`cargo test`). They include replay, w
 
 The relayer (`web/src/app/api/send`) only sponsors transactions that create a wallet from the known wasm hash, call the Spray contract, or make a USDC or XLM `transfer` from a smart wallet. It refuses fee bumps, transactions with more than one operation, and oversized XDR.
 
+### Cash out to bank (Stellar anchors)
+
+The host dashboard has **Cash out to bank**, built on Stellar's anchor standards:
+
+1. **SEP-45** (web auth for contract accounts): the host's passkey smart wallet signs the anchor's login challenge. That's one Face ID, with no G account.
+2. **SEP-24**: the anchor's own page opens in a popup and collects bank details.
+3. **Payment**: the wallet sends USDC or XLM to the anchor. The anchor's memo rides in a muxed (`M…`) address, which Stellar asset contracts accept since Protocol 23, so a smart wallet can pay it. Fees are sponsored by the relayer as usual.
+4. The dashboard follows the anchor's status until it shows **paid to your bank**.
+
+On testnet this uses SDF's reference anchor (`testanchor.stellar.org`). It simulates a bank payout in USD, with 1 to 10 per withdrawal. On mainnet the same flow points at a licensed anchor for naira, cedi or pounds. `node scripts/ui-cashout.mjs <baseUrl> <outDir> [XLM]` runs it end to end in Chrome.
+
 ## Why Stellar
 
 - **Passkeys verified on chain** (secp256r1) give guests a wallet with one Face ID tap.
