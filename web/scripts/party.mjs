@@ -70,7 +70,8 @@ async function guest([name, origin], i) {
   }
 }
 
-await Promise.allSettled(CAST.slice(0, n).map(guest)).then((rs) =>
+const START = Number(process.env.START ?? 0);
+await Promise.allSettled(CAST.slice(START, START + n).map(guest)).then((rs) =>
   rs.filter((r) => r.status === "rejected").forEach((r) => console.error(r.reason)),
 );
 console.log("party over");

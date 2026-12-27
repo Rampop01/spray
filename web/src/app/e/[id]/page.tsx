@@ -153,11 +153,18 @@ export default function GuestPage() {
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) =>
-      e.code === "Space" && (e.preventDefault(), tap());
+    const onKey = (e: KeyboardEvent) => {
+      // Spacebar sprays, but never steal a space typed into a field.
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.code === "Space" && live) {
+        e.preventDefault();
+        tap();
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tap]);
+  }, [tap, live]);
 
   const unlock = async () => {
     if (!saved) return;
