@@ -23,6 +23,78 @@ At Nigerian and West African celebrations, guests "spray" cash on the celebrants
 
 To try it, open [`/new`](https://spray-steel.vercel.app/new) to host a celebration. Then open the guest link (or scan the QR) on a phone, and open `/e/<id>/screen` on a laptop or TV as the big screen. On testnet, the guest page has a faucet button that gives you $50 of test USDC (or 500 test XLM at an XLM celebration), and an **Add money** button that tops up through a Stellar anchor.
 
+## Who it's for
+
+- **Celebrants and hosts** at Nigerian and West African weddings, birthdays, naming ceremonies and burials. They want every note that's sprayed, a real total at the end of the night, and no risk of breaking the law against spraying naira.
+- **Guests at the venue.** They want the fun of spraying without carrying bundles of cash.
+- **Family abroad** (London, Houston, Toronto and beyond) who watch the livestream and today can't spray at all.
+
+## User flow, step by step
+
+Every screenshot below is from the live testnet app at https://spray-steel.vercel.app.
+
+### 1. Landing page
+
+The host taps **Host a celebration**. **Watch a live party** opens a party that's already running, so you can see the big screen without setting anything up.
+
+<img src="docs/screens/01-landing.png" alt="Spray landing page" width="900">
+
+### 2. The host opens a celebration (`/new`)
+
+The host enters the event name ("Tolu & Dayo's Wedding"), what's being celebrated, and the currency guests will spray in: **Dollars (USDC)**, with $1, $5, $10 and $20 notes, or **Lumens (XLM)**, with 10, 50, 100 and 200 XLM notes. A YouTube livestream link is optional. They then type their name and country and tap **Create wallet & open celebration**. One Face ID or fingerprint creates their passkey smart wallet, and the celebration is opened on chain with `Spray.open`. There's no seed phrase and no XLM to buy.
+
+<img src="docs/screens/02-create.png" alt="Open your celebration form" width="760">
+
+### 3. The host gets a QR code, an invite link and the big screen
+
+The host dashboard shows a **QR code** for guests at the venue and an **invite link** (with Copy, Send on WhatsApp and Share) for family abroad. **Open big screen** opens the projector view.
+
+<img src="docs/screens/03-host-qr.png" alt="Host dashboard with QR code and invite link" width="620">
+
+### 4. A guest joins with Face ID (`/e/<id>`)
+
+The guest scans the QR code, types the name to show on the big screen and picks where they're spraying from. One Face ID creates their own wallet. Nothing to install.
+
+### 5. The guest picks a bundle
+
+"How much are you bringing tonight?" The guest picks $10, $20, $50 or $100 and confirms **once** with Face ID. That one signature calls `Spray.start_session`: it approves an allowance capped at that amount and registers a browser session key that can only spray to **this** celebration's host, for up to 12 hours. On testnet, the **get $50 test dollars** link funds the wallet in one tap, and **add money** tops it up through a Stellar anchor (step 8).
+
+### 6. Tap or swipe to spray
+
+The guest swipes a note up, or taps it. There's no popup and no Face ID per note. Each tap is signed by the session key and settles on chain through `Spray.spray_signed` in about 5 seconds. The page shows what's left in the bundle and links to the **last transaction on Stellar**. If a note is bigger than what's left in the bundle, the page says "Not enough left in your bundle". The contract would refuse it anyway, because the allowance caps it.
+
+| 4. Join | 5. Bundle | 6. Spray |
+|---|---|---|
+| <img src="docs/screens/04-join.png" alt="Guest join screen" width="260"> | <img src="docs/screens/05-bundle.png" alt="Choose a bundle" width="260"> | <img src="docs/screens/06-spray.png" alt="Spraying notes" width="260"> |
+
+### 7. The big screen rains notes (`/e/<id>/screen`)
+
+On the projector, every spray falls as a note with the guest's name and flag. Big sprays set off hype banners ("Owo ti de!", "Na you biko!", "Spray am!") and confetti. The running total, a live feed and the **Top sprayers** board, led by the *Odogwu of the night*, update straight from Soroban events. The QR code stays on screen so more guests can join.
+
+<img src="docs/screens/07-big-screen.jpg" alt="Big screen with notes raining, total and leaderboard" width="900">
+
+### 8. Add money from a bank, through a Stellar anchor
+
+A guest without USDC, like Cousin Ada in the US, taps **add money**, enters an amount in USD and taps **Add 10 USD with Face ID**:
+
+1. Spray signs in to the anchor with the guest's passkey wallet (**SEP-45**, one Face ID).
+2. The anchor's own deposit page opens (**SEP-24**), and the guest pays there.
+3. The anchor sends USDC to the guest's smart wallet. The page follows the anchor's status and shows **$9.00 added to your wallet** (10 USD minus the anchor's $1 fee), with links to the payment on Stellar and the anchor's receipt.
+
+On testnet this is SDF's test anchor, which simulates the bank payment (1 to 10 USD each time). The USDC that lands in the wallet is real testnet USDC.
+
+| Add money | Anchor's deposit page | Money added |
+|---|---|---|
+| <img src="docs/screens/08-add-money.png" alt="Add money panel" width="260"> | <img src="docs/screens/09-anchor-deposit.png" alt="Anchor SEP-24 deposit page" width="260"> | <img src="docs/screens/10-money-added.png" alt="$9.00 added to your wallet" width="260"> |
+
+### 9. The celebrant cashes out to their bank
+
+Every note lands in the host's wallet as it's sprayed, minus the 1% Spray fee. From the host dashboard, **Cash out to bank** uses the same anchor flow in reverse. The host signs in with SEP-45 and enters bank details on the anchor's page (SEP-24 withdraw). They then see **You send / Partner fee / To your bank** and confirm with Face ID. The wallet pays the anchor, and the dashboard shows **paid to your bank**. The host can also **Withdraw** to any Stellar address.
+
+| Anchor's bank form | Confirm | Paid |
+|---|---|---|
+| <img src="docs/screens/11-anchor-bank-form.png" alt="Anchor bank details form" width="260"> | <img src="docs/screens/12-cash-out-confirm.png" alt="Cash out confirmation" width="360"> | <img src="docs/screens/13-cash-out-done.png" alt="Paid to your bank" width="360"> |
+
 ## How it works
 
 ```
@@ -86,7 +158,11 @@ On testnet this uses SDF's reference anchor (`testanchor.stellar.org`). It simul
 - **Soroban events** stream every spray straight to the big screen, with no backend database.
 - **Cheap transactions** make $1 notes possible.
 
-## Run it locally
+## How to run
+
+The quickest way to try it is the live app: **https://spray-steel.vercel.app** (testnet). Open `/new`, then the guest link on a phone, then `/e/<id>/screen` on a laptop.
+
+To run it yourself:
 
 Prerequisites: Rust plus the `wasm32v1-none` target, the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), and Node 20 or later.
 
@@ -125,6 +201,7 @@ npm run dev -- -p 3217
 - `node scripts/e2e.mjs` runs the full flow against testnet: host wallet, open, guest wallet, faucet, session, sprays, replay and over-budget rejection, and relay allowlist rejection.
 - `node scripts/party.mjs <eventId> [guests] [minutes]` simulates a party of guests from different countries spraying at once.
 - `node scripts/ui-guest.mjs` and `node scripts/ui-host.mjs` drive the real UI in Chrome with a virtual WebAuthn authenticator.
+- `node scripts/ui-addmoney.mjs <baseUrl> <eventId> <outDir>` and `node scripts/ui-cashout.mjs <baseUrl> <outDir> [XLM]` drive Add money and Cash out against SDF's test anchor.
 
 ## Repo layout
 
