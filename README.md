@@ -2,6 +2,8 @@
 
 **Make it rain at the owambe, from anywhere in the world.**
 
+▶️ **[Watch the demo video (3:38)](https://youtu.be/x8OXWBJRDv8)**
+
 At Nigerian and West African celebrations, guests "spray" cash on the celebrants as they dance. Spray brings that onto Stellar. Guests tap or swipe on their phone, and dollar notes rain down on the venue's big screen with their name and flag. The money settles to the celebrant in about 5 seconds, in **USDC or XLM**: the host chooses when creating the celebration. Family abroad can join the same party through the livestream.
 
 - No app to install. Guests sign in with Face ID or a fingerprint (passkey smart wallets).
@@ -13,6 +15,7 @@ At Nigerian and West African celebrations, guests "spray" cash on the celebrants
 | | |
 |---|---|
 | App | **https://spray-steel.vercel.app** |
+| Demo video | https://youtu.be/x8OXWBJRDv8 |
 | Spray contract | [`CBETXWGT4LWBDEO4WXDLR6IBKVLQRZ74625453XNAO7TQBLWNKKLLGNZ`](https://stellar.expert/explorer/testnet/contract/CBETXWGT4LWBDEO4WXDLR6IBKVLQRZ74625453XNAO7TQBLWNKKLLGNZ) |
 | XLM (native SAC, testnet) | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
 | USDC (testnet SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
